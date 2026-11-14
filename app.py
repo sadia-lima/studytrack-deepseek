@@ -28,6 +28,7 @@ def init_db():
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         username TEXT UNIQUE NOT NULL,
                         password_hash TEXT NOT NULL)''')
+        
         # Creating courses table with a foreign key reference to users
         db.execute('''CREATE TABLE IF NOT EXISTS courses (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -38,6 +39,20 @@ def init_db():
                         semester TEXT,
                         FOREIGN KEY (user_id) REFERENCES users (id),
                         UNIQUE(user_id, code))''')
+        
+        # নতুন টাস্ক টেবিল (এখানে কোনো বাড়তি স্পেস থাকবে না)
+        db.execute('''CREATE TABLE IF NOT EXISTS tasks (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        course_id INTEGER NOT NULL,
+                        title TEXT NOT NULL,
+                        description TEXT,
+                        deadline TEXT,
+                        priority TEXT,
+                        status TEXT,
+                        estimated_hours REAL,
+                        FOREIGN KEY (user_id) REFERENCES users (id),
+                        FOREIGN KEY (course_id) REFERENCES courses (id))''')
         db.commit()
 
 # --- (Routes) ---
@@ -131,6 +146,70 @@ def delete_course(id):
     db.commit()
     flash('Course deleted.', 'success')
     return redirect(url_for('courses'))
+
+
+
+@app.route('/tasks', methods=['GET', 'POST'])
+def tasks():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    if request.method == 'POST':
+        title = request.form['title']
+        course_id = request.form['course_id']
+        deadline = request.form['deadline']
+        priority = request.form['priority']
+        status = request.form['status']
+        estimated_hours = request.form['estimated_hours'] or None
+        description = request.form['description']
+
+        db.execute('''INSERT INTO tasks (user_id, course_id, title, description, deadline, priority, status, estimated_hours) 
+                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                   (session['user_id'], course_id, title, description, deadline, priority, status, estimated_hours))
+        db.commit()
+        flash('Task added successfully!', 'success')
+        return redirect(url_for('tasks'))
+
+    # Display user's courses for the dropdown in task creation
+    user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
+    
+    # Display user's tasks with course codes
+    user_tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
+                               FROM tasks JOIN courses ON tasks.course_id = courses.id 
+                               WHERE tasks.user_id = ? ORDER BY tasks.deadline ASC''', (session['user_id'],)).fetchall()
+    
+    # Get today's date for highlighting tasks due today
+    from datetime import datetime
+    today = datetime.now().strftime('%Y-%m-%d')
+
+    return render_template('tasks.html', courses=user_courses, tasks=user_tasks, today=today)
+
+@app.route('/delete_task/<int:id>')
+def delete_task(id):
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    db = get_db()
+    db.execute('DELETE FROM tasks WHERE id = ? AND user_id = ?', (id, session['user_id']))
+    db.commit()
+    flash('Task deleted.', 'success')
+    return redirect(url_for('tasks'))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 @app.route('/logout')
 def logout():

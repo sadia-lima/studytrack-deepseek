@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
-    <h3>Welcome, {{ username }}!</h3>
-    <p>This is your dashboard. Feature 2 (Courses) will go here.</p>
-    <a href="{{ url_for('logout') }}"><button>Logout</button></a>
-    <a href="{{ url_for('courses') }}"><button>Manage Courses</button></a>
+<h3>Welcome, {{ username }}!</h3>
+<p>This is your dashboard. Feature 2 (Courses) will go here.</p>
+<a href="{{ url_for('logout') }}"><button>Logout</button></a>
+<a href="{{ url_for('courses') }}"><button>Manage Courses</button></a>
+<a href="{{ url_for('tasks') }}"><button style="background: #28a745; margin-top: 10px;">Manage Tasks</button></a>
 {% endblock %}
