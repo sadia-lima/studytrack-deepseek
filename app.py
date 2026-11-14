@@ -90,6 +90,16 @@ def init_db():
                         recurrence_end TEXT,
                         FOREIGN KEY (user_id) REFERENCES users (id),
                         FOREIGN KEY (course_id) REFERENCES courses (id))''')
+        
+        db.execute('''CREATE TABLE IF NOT EXISTS task_times (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        task_id INTEGER NOT NULL,
+                        start_time TEXT,
+                        end_time TEXT,
+                        duration INTEGER,  -- in seconds
+                        FOREIGN KEY (user_id) REFERENCES users (id),
+                        FOREIGN KEY (task_id) REFERENCES tasks (id))''')
         db.commit()
 
 # --- Routes ---
@@ -148,6 +158,7 @@ def dashboard():
     today = datetime.now().strftime('%Y-%m-%d')
     next_week = (datetime.now() + relativedelta(days=7)).strftime('%Y-%m-%d')
 
+    # Fetch upcoming and overdue tasks
     upcoming_tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
                                    FROM tasks JOIN courses ON tasks.course_id = courses.id 
                                    WHERE tasks.user_id = ? AND tasks.deadline >= ? AND tasks.deadline <= ? AND tasks.status != 'Done'
@@ -158,6 +169,7 @@ def dashboard():
                                   WHERE tasks.user_id = ? AND tasks.deadline < ? AND tasks.status != 'Done'
                                   ORDER BY tasks.deadline ASC''', (user_id, today)).fetchall()
 
+    # Calculate course progress
     courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (user_id,)).fetchall()
     course_progress = []
     for course in courses:
@@ -172,6 +184,7 @@ def dashboard():
             'code': course['code'], 'name': course['name'], 'total': total_tasks, 'done': done_tasks, 'progress': progress
         })
 
+    # Summary statistics
     total_courses = len(courses)
     total_tasks = db.execute('SELECT COUNT(*) FROM tasks WHERE user_id = ?', (user_id,)).fetchone()[0]
     completed_tasks = db.execute('SELECT COUNT(*) FROM tasks WHERE user_id = ? AND status = "Done"', (user_id,)).fetchone()[0]
@@ -221,6 +234,7 @@ def tasks():
     user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
     form.course_id.choices = [(c['id'], f"{c['code']} - {c['name']}") for c in user_courses]
 
+    # Handle form submission for adding a task
     if form.validate_on_submit():
         deadline = form.deadline.data
         repeat_type = form.repeat_type.data
@@ -255,12 +269,44 @@ def tasks():
         flash('Task(s) added successfully!', 'success')
         return redirect(url_for('tasks'))
 
-    user_tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
-                               FROM tasks JOIN courses ON tasks.course_id = courses.id 
-                               WHERE tasks.user_id = ? ORDER BY tasks.deadline ASC''', (session['user_id'],)).fetchall()
+    # --- FEATURE 8: Search, Filter & Sort Logic ---
+    search = request.args.get('search', '')
+    filter_course = request.args.get('filter_course', '')
+    filter_status = request.args.get('filter_status', '')
+    filter_priority = request.args.get('filter_priority', '')
+    sort_by = request.args.get('sort_by', 'deadline') # Default sort
+
+    query = '''SELECT tasks.*, courses.code as course_code, 
+               (SELECT SUM(duration) FROM task_times WHERE task_id = tasks.id) as total_time
+               FROM tasks JOIN courses ON tasks.course_id = courses.id 
+               WHERE tasks.user_id = ?'''
+    params = [session['user_id']]
+
+    if search:
+        query += " AND (tasks.title LIKE ? OR tasks.description LIKE ?)"
+        params.extend([f'%{search}%', f'%{search}%'])
+    if filter_course:
+        query += " AND tasks.course_id = ?"
+        params.append(filter_course)
+    if filter_status:
+        query += " AND tasks.status = ?"
+        params.append(filter_status)
+    if filter_priority:
+        query += " AND tasks.priority = ?"
+        params.append(filter_priority)
+
+    # Sorting
+    if sort_by == 'priority':
+        query += " ORDER BY CASE tasks.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 END"
+    else:
+        query += " ORDER BY tasks.deadline ASC"
+
+    user_tasks = db.execute(query, params).fetchall()
     
     today = datetime.now().strftime('%Y-%m-%d')
-    return render_template('tasks.html', courses=user_courses, tasks=user_tasks, today=today, form=form)
+    return render_template('tasks.html', courses=user_courses, tasks=user_tasks, today=today, form=form, 
+                           search=search, filter_course=filter_course, filter_status=filter_status, 
+                           filter_priority=filter_priority, sort_by=sort_by)
 
 @app.route('/delete_task/<int:id>')
 def delete_task(id):
@@ -271,6 +317,96 @@ def delete_task(id):
     db.commit()
     flash('Task deleted.', 'success')
     return redirect(url_for('tasks'))
+
+@app.route('/edit_task/<int:id>', methods=['GET', 'POST'])
+def edit_task(id):
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    task = db.execute('SELECT * FROM tasks WHERE id = ? AND user_id = ?', (id, session['user_id'])).fetchone()
+    
+    if not task:
+        flash('Task not found.', 'error')
+        return redirect(url_for('tasks'))
+
+    form = TaskForm()
+    user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
+    form.course_id.choices = [(c['id'], f"{c['code']} - {c['name']}") for c in user_courses]
+
+    if form.validate_on_submit():
+        db.execute('''UPDATE tasks SET title=?, course_id=?, description=?, deadline=?, priority=?, status=?, estimated_hours=? 
+                      WHERE id=? AND user_id=?''',
+                   (form.title.data, form.course_id.data, form.description.data, form.deadline.data.strftime('%Y-%m-%d'),
+                    form.priority.data, form.status.data, form.estimated_hours.data, id, session['user_id']))
+        db.commit()
+        flash('Task updated successfully!', 'success')
+        return redirect(url_for('tasks'))
+
+    # Populate form with existing data on GET request
+    if request.method == 'GET':
+        form.title.data = task['title']
+        form.course_id.data = task['course_id']
+        form.description.data = task['description']
+        form.priority.data = task['priority']
+        form.status.data = task['status']
+        form.estimated_hours.data = task['estimated_hours']
+        if task['deadline']:
+            form.deadline.data = datetime.strptime(task['deadline'], '%Y-%m-%d').date()
+
+    user_tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
+                               FROM tasks JOIN courses ON tasks.course_id = courses.id 
+                               WHERE tasks.user_id = ? ORDER BY tasks.deadline ASC''', (session['user_id'],)).fetchall()
+    
+    today = datetime.now().strftime('%Y-%m-%d')
+    return render_template('tasks.html', courses=user_courses, tasks=user_tasks, today=today, form=form, edit_task=task)
+
+@app.route('/task/<int:id>/timer', methods=['POST'])
+def task_timer(id):
+    if 'user_id' not in session:
+        return {"status": "error", "message": "Unauthorized"}, 401
+    
+    action = request.json.get('action')
+    db = get_db()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+    if action == 'start':
+        # Create a new timer record
+        db.execute('INSERT INTO task_times (user_id, task_id, start_time) VALUES (?, ?, ?)', 
+                   (session['user_id'], id, now))
+        db.commit()
+        return {"status": "success", "action": "started", "time": now}
+    
+    elif action == 'stop':
+        # Find the last open timer for this task
+        timer = db.execute('''SELECT * FROM task_times WHERE task_id = ? AND user_id = ? AND end_time IS NULL 
+                              ORDER BY id DESC LIMIT 1''', (id, session['user_id'])).fetchone()
+        if timer:
+            start_time = datetime.strptime(timer['start_time'], '%Y-%m-%d %H:%M:%S')
+            end_time = datetime.strptime(now, '%Y-%m-%d %H:%M:%S')
+            duration = int((end_time - start_time).total_seconds())
+            
+            db.execute('UPDATE task_times SET end_time = ?, duration = ? WHERE id = ?', 
+                       (now, duration, timer['id']))
+            db.commit()
+            return {"status": "success", "action": "stopped", "duration": duration}
+    
+    return {"status": "error", "message": "Invalid action"}, 400
+
+
+# --- NEW ROUTE TO MARK TASK AS DONE ---
+@app.route('/mark_done/<int:id>')
+def mark_done(id):
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    # Update the task status to 'Done' for the specific user
+    db.execute('UPDATE tasks SET status = "Done" WHERE id = ? AND user_id = ?', (id, session['user_id']))
+    db.commit()
+    
+    flash('Task marked as completed! Great job!', 'success')
+    return redirect(url_for('dashboard'))
 
 @app.route('/calendar')
 def calendar_view():

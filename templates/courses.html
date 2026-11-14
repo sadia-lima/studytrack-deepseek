@@ -1,39 +1,339 @@
 {% extends "base.html" %}
 {% block content %}
-    <h3>Your Courses</h3>
-    
-    <form method="POST">
-        {{ form.hidden_tag() }} <!-- CSRF Token -->
-        
-        {{ form.code(placeholder="Course Code (e.g., 5G00GC15)") }}
-        {% for error in form.code.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
-        
-        {{ form.name(placeholder="Course Name") }}
-        {% for error in form.name.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
-        
-        {{ form.credits(placeholder="Credits (e.g., 5)") }}
-        {% for error in form.credits.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
-        
-        {{ form.semester(placeholder="Semester (e.g., Autumn 2026)") }}
-        {% for error in form.semester.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
-        
-        {{ form.submit() }}
-    </form>
+<style>
+    /* মডাল (পপ-আপ) স্টাইল */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(3px);
+    }
 
-    <hr>
-    
-    {% if courses %}
-        <ul style="list-style-type: none; padding: 0;">
-        {% for course in courses %}
-            <li style="background: #eee; padding: 10px; margin-bottom: 5px; border-radius: 4px;">
-                <strong>{{ course['code'] }}</strong> - {{ course['name'] }} ({{ course['credits'] }} cr, {{ course['semester'] }})
-                <a href="{{ url_for('delete_course', id=course['id']) }}" style="color: red; float: right;">Delete</a>
-            </li>
-        {% endfor %}
-        </ul>
-    {% else %}
-        <p>No courses added yet.</p>
-    {% endif %}
-    
-    <p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
+    .modal-content {
+        background-color: #fff;
+        margin: 10% auto;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        position: relative;
+        animation: slideDown 0.3s ease-out;
+    }
+
+    @keyframes slideDown {
+        from {
+            transform: translateY(-30px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .close-btn {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 24px;
+        font-weight: bold;
+        color: #6b7280;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .close-btn:hover {
+        color: #ef4444;
+    }
+
+    /* ফর্ম স্টাইল */
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #374151;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: 'Inter', sans-serif;
+        box-sizing: border-box;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control:focus {
+        border-color: #21548B;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(33, 84, 139, 0.1);
+    }
+
+    /* আধুনিক টেবিল স্টাইল */
+    .table-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    th {
+        background: #f8fafc;
+        padding: 16px 15px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    td {
+        padding: 16px 15px;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 14px;
+        color: #334155;
+        vertical-align: middle;
+    }
+
+    tr:hover {
+        background: #f1f5f9;
+    }
+
+    tr:last-child td {
+        border-bottom: none;
+    }
+
+    .btn-delete {
+        color: #ef4444;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 13px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: #fee2e2;
+        transition: 0.2s;
+    }
+
+    .btn-delete:hover {
+        background: #ef4444;
+        color: white;
+    }
+
+    /* হেডার ও বাটন */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+
+    .page-header h2 {
+        margin: 0;
+        font-size: 28px;
+        color: #111827;
+        font-weight: 700;
+    }
+
+    .btn-add {
+        background: #21548B;
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: background 0.2s;
+        font-size: 15px;
+    }
+
+    .btn-add:hover {
+        background: #173a61;
+    }
+
+    /* ডিলিট কনফার্ম মডাল স্টাইল */
+    .confirm-modal-content {
+        text-align: center;
+        padding: 40px 30px;
+    }
+
+    .confirm-icon {
+        font-size: 50px;
+        color: #ef4444;
+        margin-bottom: 15px;
+    }
+
+    .confirm-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 25px;
+    }
+
+    .btn-cancel {
+        background: #e5e7eb;
+        color: #374151;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .btn-confirm {
+        background: #ef4444;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+</style>
+
+<!-- পেজ হেডার -->
+<div class="page-header">
+    <h2>Your Courses</h2>
+    <button class="btn-add" onclick="openModal('courseModal')">+ Add New Course</button>
+</div>
+
+<!-- কোর্স টেবিল -->
+<div class="table-container">
+    <table id="courseTable">
+        <thead>
+            <tr>
+                <th style="width: 50px; text-align: center;">SL</th>
+                <th>Course Code</th>
+                <th>Course Name</th>
+                <th>Credits</th>
+                <th>Semester</th>
+                <th style="text-align: center;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if courses %}
+            {% for course in courses %}
+            <tr>
+                <td style="text-align: center; font-weight: 600; color: #64748b;">{{ loop.index }}</td>
+                <td><strong style="color: #21548B;">{{ course['code'] }}</strong></td>
+                <td>{{ course['name'] }}</td>
+                <td><span style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-size: 13px;">{{
+                        course['credits'] }} cr</span></td>
+                <td>{{ course['semester'] }}</td>
+                <td style="text-align: center;">
+                    <button class="btn-delete"
+                        onclick="openConfirmModal(`{{ url_for('delete_course', id=course.id) }}`, `{{ course.code }} - {{ course.name }}`)">🗑
+                        Delete</button>
+                </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align: center; color: #6b7280; padding: 30px;">No courses added yet. Click
+                    "+ Add New Course" to start.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Course Modal -->
+<div id="courseModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal('courseModal')">&times;</span>
+        <h3 style="margin-top: 0; color: #21548B; margin-bottom: 20px;">Add New Course</h3>
+
+        <form method="POST">
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.code.label }}
+                {{ form.code(class="form-control", placeholder="e.g. 5G00GC15") }}
+                {% for error in form.code.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor
+                %}
+            </div>
+
+            <div class="form-group">
+                {{ form.name.label }}
+                {{ form.name(class="form-control", placeholder="e.g. AI Project") }}
+                {% for error in form.name.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor
+                %}
+            </div>
+
+            <div class="form-group">
+                {{ form.credits.label }}
+                {{ form.credits(class="form-control", placeholder="e.g. 5") }}
+                {% for error in form.credits.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{%
+                endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.semester.label }}
+                {{ form.semester(class="form-control", placeholder="e.g. Autumn 2026") }}
+                {% for error in form.semester.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{%
+                endfor %}
+            </div>
+
+            {{ form.submit(class="btn-add", style="width: 100%; justify-content: center; margin-top: 10px;") }}
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="confirmModal" class="modal">
+    <div class="modal-content confirm-modal-content">
+        <div class="confirm-icon">⚠️</div>
+        <h3 style="margin-top: 0; color: #111827; font-size: 22px;">Are you sure?</h3>
+        <p style="color: #6b7280; margin-bottom: 20px;">Do you really want to delete the course <br><strong
+                id="deleteCourseTitle" style="color: #ef4444;"></strong>? <br>All related tasks will also be deleted!
+        </p>
+        <div class="confirm-buttons">
+            <button class="btn-cancel" onclick="closeModal('confirmModal')">Cancel</button>
+            <a href="#" id="confirmDeleteBtn" class="btn-confirm">Yes, Delete</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    // মডাল ওপেন এবং ক্লোজ
+    function openModal(id) { document.getElementById(id).style.display = 'block'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    window.onclick = function (event) {
+        if (event.target.classList.contains('modal')) { event.target.style.display = 'none'; }
+    }
+
+    // ডিলিট কনফার্ম মডাল
+    function openConfirmModal(deleteUrl, courseName) {
+        document.getElementById('confirmDeleteBtn').href = deleteUrl;
+        document.getElementById('deleteCourseTitle').innerText = courseName;
+        openModal('confirmModal');
+    }
+</script>
 {% endblock %}

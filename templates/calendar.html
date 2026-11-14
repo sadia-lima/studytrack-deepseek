@@ -1,92 +1,284 @@
 {% extends "base.html" %}
 {% block content %}
 <style>
+    /* Calendar Header Card */
     .calendar-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 20px;
+        margin-bottom: 25px;
         background: white;
-        padding: 15px 20px;
-        border-radius: 10px;
-        border: 1px solid #e5e7eb;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        padding: 20px 25px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
     }
-    .calendar-header h2 { margin: 0; color: #21548B; font-size: 24px; }
+
+    .calendar-header h2 {
+        margin: 0;
+        color: #1f2937;
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    /* Navigation Buttons */
+    .calendar-nav {
+        display: flex;
+        gap: 10px;
+    }
+
     .calendar-nav a {
         text-decoration: none;
-        color: white;
-        background: #21548B;
-        padding: 8px 15px;
-        border-radius: 6px;
+        color: #4b5563;
+        background: #f8fafc;
+        padding: 10px 18px;
+        border-radius: 8px;
         font-weight: 600;
         font-size: 14px;
-        margin: 0 5px;
-        transition: 0.2s;
+        border: 1px solid #e2e8f0;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 5px;
     }
-    .calendar-nav a:hover { background: #173a61; }
 
+    .calendar-nav a:hover {
+        background: #21548B;
+        color: white;
+        border-color: #21548B;
+    }
+
+    .calendar-nav a.today-btn {
+        background: #e0f2fe;
+        color: #0369a1;
+        border-color: #bae6fd;
+    }
+
+    .calendar-nav a.today-btn:hover {
+        background: #0369a1;
+        color: white;
+    }
+
+    /* Grid Layout */
     .calendar-grid {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        gap: 5px;
-        background: #e5e7eb;
-        padding: 5px;
-        border-radius: 10px;
-        border: 1px solid #d1d5db;
+        gap: 8px;
     }
+
     .day-name {
-        background: #f3f4f6;
         text-align: center;
-        padding: 10px;
+        padding: 12px;
         font-weight: 700;
-        color: #4b5563;
-        font-size: 14px;
-        border-radius: 5px;
+        color: #64748b;
+        font-size: 13px;
+        text-transform: uppercase;
+        border-bottom: 2px solid #e2e8f0;
     }
+
+    /* Day Cells */
     .day-cell {
         background: white;
-        min-height: 100px;
-        padding: 10px;
-        border-radius: 5px;
+        min-height: 120px;
+        padding: 12px;
+        border-radius: 10px;
         display: flex;
         flex-direction: column;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+        transition: all 0.2s ease;
     }
-    .day-cell.empty { background: #f9fafb; }
-    .day-number { font-weight: 700; color: #6b7280; font-size: 14px; margin-bottom: 5px; }
-    
-    /* আজকের দিন হাইলাইট */
-    .day-cell.today { border: 2px solid #37B24D; }
-    .day-cell.today .day-number { color: #37B24D; }
 
-    /* ক্যালেন্ডারের ভেতরের টাস্ক */
+    .day-cell:hover {
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        border-color: #cbd5e1;
+    }
+
+    .day-cell.empty {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        box-shadow: none;
+    }
+
+    .day-number {
+        font-weight: 700;
+        color: #475569;
+        font-size: 15px;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    /* Highlight Today */
+    .day-cell.today {
+        border: 2px solid #37B24D;
+        background: #f0fdf4;
+    }
+
+    .day-cell.today .day-number {
+        color: white;
+        background: #37B24D;
+        width: 26px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+    }
+
+    /* Calendar Tasks */
     .calendar-task {
-        background: #e0f2fe;
-        color: #0369a1;
-        font-size: 11px;
-        padding: 3px 5px;
+        background: #eff6ff;
+        color: #1e40af;
+        font-size: 12px;
+        padding: 5px 8px;
         border-radius: 4px;
-        margin-bottom: 3px;
+        margin-bottom: 5px;
+        font-weight: 500;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        border-left: 3px solid #0284c7;
+        border-left: 3px solid #3b82f6;
+        transition: 0.2s;
+        cursor: pointer;
+    }
+
+    .calendar-task:hover {
+        background: #3b82f6;
+        color: white;
+        transform: translateX(2px);
+    }
+
+    /* Task Details Modal */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(3px);
+    }
+
+    .modal-content {
+        background-color: #fff;
+        margin: 10% auto;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 450px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        position: relative;
+        animation: slideDown 0.3s ease-out;
+        text-align: left;
+    }
+
+    @keyframes slideDown {
+        from {
+            transform: translateY(-30px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .close-btn {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 24px;
+        font-weight: bold;
+        color: #6b7280;
+        cursor: pointer;
+    }
+
+    .close-btn:hover {
+        color: #ef4444;
+    }
+
+    /* Modal Detail Styles */
+    .detail-row {
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .detail-label {
+        font-weight: 600;
+        color: #64748b;
+        font-size: 14px;
+        width: 100px;
+    }
+
+    .detail-value {
+        font-weight: 500;
+        color: #1f2937;
+        font-size: 14px;
+    }
+
+    .badge {
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .badge-Low {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-Medium {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .badge-High {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .status-Done {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-InProgress {
+        background: #e0f2fe;
+        color: #0369a1;
     }
 </style>
 
+<!-- Calendar Header Area -->
 <div class="calendar-header">
     <div>
         <h2>{{ month_name }} {{ year }}</h2>
     </div>
     <div class="calendar-nav">
-        <a href="{{ url_for('calendar_view', year=prev_year, month=prev_month) }}">← Previous</a>
-        <a href="{{ url_for('calendar_view') }}">Today</a>
+        <a href="{{ url_for('calendar_view', year=prev_year, month=prev_month) }}">← Prev</a>
+        <a href="{{ url_for('calendar_view') }}" class="today-btn">Today</a>
         <a href="{{ url_for('calendar_view', year=next_year, month=next_month) }}">Next →</a>
     </div>
 </div>
 
+<!-- Calendar Grid Area -->
 <div class="calendar-grid">
-    <!-- দিনের নাম -->
+    <!-- Day Headers -->
     <div class="day-name">Sun</div>
     <div class="day-name">Mon</div>
     <div class="day-name">Tue</div>
@@ -95,29 +287,99 @@
     <div class="day-name">Fri</div>
     <div class="day-name">Sat</div>
 
-    <!-- ক্যালেন্ডারের দিনগুলো -->
+    <!-- Calendar Days Loop -->
     {% for week in month_days %}
-        {% for day in week %}
-            {% if day == 0 %}
-                <div class="day-cell empty"></div>
-            {% else %}
-                <!-- আজকের দিন কিনা চেক করা -->
-                {% set date_str = "%04d-%02d-%02d"|format(year, month, day) %}
-                <div class="day-cell {% if date_str == today %}today{% endif %}">
-                    <div class="day-number">{{ day }}</div>
-                    
-                    <!-- ওই দিনের টাস্কগুলো -->
-                    {% if day in tasks_by_day %}
-                        {% for task in tasks_by_day[day] %}
-                            <div class="calendar-task" title="{{ task['title'] }} ({{ task['course_code'] }})">
-                                {{ task['title'] }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-            {% endif %}
+    {% for day in week %}
+    {% if day == 0 %}
+    <div class="day-cell empty"></div>
+    {% else %}
+    {% set date_str = "%04d-%02d-%02d"|format(year, month, day) %}
+    <div class="day-cell {% if date_str == today %}today{% endif %}">
+        <div class="day-number">{{ day }}</div>
+
+        <!-- Render Tasks for the day -->
+        {% if day in tasks_by_day %}
+        {% for task in tasks_by_day[day] %}
+        <!-- 
+                                এখানে onclick ইভেন্টে পাইথন ভেরিয়েবলগুলো পাঠানো হচ্ছে। 
+                                single quotes এড়ানোর জন্য আমরা tojson ফিল্টার ব্যবহার করছি।
+                            -->
+        <div class="calendar-task"
+            onclick="showTaskDetails('{{ task.title | tojson | safe }}', '{{ task.course_code }}', '{{ task.deadline }}', '{{ task.priority }}', '{{ task.status }}', '{{ task.description | default('No description', true) | tojson | safe }}')"
+            title="{{ task['title'] }} ({{ task['course_code'] }})">
+            {{ task['title'] }}
+        </div>
         {% endfor %}
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
     {% endfor %}
 </div>
 
+<!-- Task Details Modal -->
+<div id="taskDetailModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <h3 style="margin-top: 0; color: #21548B; margin-bottom: 20px;" id="modalTaskTitle">Task Title</h3>
+
+        <div class="detail-row">
+            <span class="detail-label">Course:</span>
+            <span class="detail-value" id="modalCourse">-</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Deadline:</span>
+            <span class="detail-value" id="modalDeadline" style="color: #ef4444; font-weight: 600;">-</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Priority:</span>
+            <span id="modalPriority" class="badge">-</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Status:</span>
+            <span id="modalStatus" class="status-badge">-</span>
+        </div>
+        <div class="detail-row" style="align-items: flex-start;">
+            <span class="detail-label">Description:</span>
+            <span class="detail-value" id="modalDescription" style="line-height: 1.5;">-</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Function to open modal and populate data
+    function showTaskDetails(title, course, deadline, priority, status, description) {
+        document.getElementById('modalTaskTitle').innerText = title;
+        document.getElementById('modalCourse').innerText = course;
+        document.getElementById('modalDeadline').innerText = deadline;
+        document.getElementById('modalDescription').innerText = description || 'No description provided.';
+
+        // Set Priority Badge
+        let priorityEl = document.getElementById('modalPriority');
+        priorityEl.innerText = priority;
+        priorityEl.className = 'badge badge-' + priority; // e.g., badge-High
+
+        // Set Status Badge
+        let statusEl = document.getElementById('modalStatus');
+        statusEl.innerText = status;
+        // Replace space with empty string for class name (e.g., "In Progress" -> "InProgress")
+        statusEl.className = 'status-badge status-' + status.replace(/\s+/g, '');
+
+        // Show Modal
+        document.getElementById('taskDetailModal').style.display = 'block';
+    }
+
+    // Function to close modal
+    function closeModal() {
+        document.getElementById('taskDetailModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function (event) {
+        let modal = document.getElementById('taskDetailModal');
+        if (event.target == modal) {
+            modal.style.display = 'none';
+        }
+    }
+</script>
 {% endblock %}

@@ -12,65 +12,213 @@
             box-sizing: border-box;
         }
 
-        /* লোগোর নীল এবং সবুজ কালার ভেরিয়েবল */
         :root {
             --primary-blue: #21548B;
             --primary-green: #37B24D;
-            --bg-color: #f8fafc;
+            --bg-gradient: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
         }
 
         body {
             font-family: 'Inter', sans-serif;
             margin: 0;
-            background-color: var(--bg-color);
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            min-height: 100vh;
             color: #333;
         }
 
-        /* নেভিগেশন বার */
+        /* Modern Navigation Bar */
         .navbar {
-            background: white;
-            padding: 15px 40px;
+            background: #ffffff;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-inner {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 15px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            border-bottom: 3px solid var(--primary-green);
-            /* লোগোর সবুজ রঙের বর্ডার */
         }
 
         .logo-container {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             text-decoration: none;
         }
 
         .logo-container img {
-            height: 40px;
+            height: 42px;
         }
 
-        .logo-container h2 {
-            margin: 0;
-            font-size: 24px;
-            color: var(--primary-blue);
-            font-weight: 700;
-            letter-spacing: -0.5px;
+        .navbar-links {
+            display: flex;
+            align-items: center;
+            gap: 5px;
         }
 
         .navbar-links a {
             color: #4b5563;
             text-decoration: none;
-            margin-left: 25px;
+            padding: 10px 18px;
+            border-radius: 8px;
             font-weight: 600;
-            font-size: 15px;
-            transition: color 0.2s;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            position: relative;
         }
 
         .navbar-links a:hover {
+            background: #f1f5f9;
             color: var(--primary-blue);
         }
 
-        /* মেইন কন্টেইনার */
+        .navbar-links a.active {
+            color: var(--primary-blue);
+            background: #eff6ff;
+        }
+
+        /* --- User Profile Dropdown Styles --- */
+        .user-menu-container {
+            position: relative;
+            margin-left: 15px;
+        }
+
+        /* The clickable button containing Avatar, Name, and Arrow */
+        .profile-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: transparent;
+            border: 1px solid transparent;
+            padding: 5px 10px 5px 5px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .profile-btn:hover {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        /* Avatar Circle */
+        .avatar-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 16px;
+            text-transform: uppercase;
+        }
+
+        /* Username text */
+        .user-name-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        /* Dropdown Arrow */
+        .dropdown-arrow {
+            font-size: 10px;
+            color: #6b7280;
+            transition: transform 0.3s ease;
+        }
+
+        /* Rotate arrow when menu is open */
+        .profile-btn.open .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        /* Dropdown Menu Box */
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 55px;
+            background: white;
+            min-width: 200px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+            animation: fadeIn 0.2s ease;
+            z-index: 200;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f8fafc;
+        }
+
+        .dropdown-header p {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .dropdown-header span {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            text-decoration: none;
+            color: #374151;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .dropdown-item:hover {
+            background: #f1f5f9;
+            color: var(--primary-blue);
+        }
+
+        .dropdown-item.logout {
+            color: #ef4444;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .dropdown-item.logout:hover {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        /* Main Container */
         .container {
             max-width: 1000px;
             margin: 40px auto;
@@ -93,9 +241,9 @@
         select:focus {
             outline: none;
             border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(33, 84, 139, 0.1);
         }
 
-        /* সব বাটনের কালার লোগোর নীল রঙের সাথে মিলানো */
         button,
         .btn-primary {
             padding: 12px 20px;
@@ -114,7 +262,6 @@
             background: #173a61;
         }
 
-        /* ফ্ল্যাশ মেসেজ */
         .flash {
             padding: 12px;
             margin-bottom: 20px;
@@ -138,22 +285,55 @@
 </head>
 
 <body>
-    <!-- নেভিগেশন বার -->
+    <!-- Navigation Bar -->
     <div class="navbar">
-        <a href="{{ url_for('dashboard') }}" class="logo-container">
-            <!-- এখানে আপনার লোগোটি বসানো হয়েছে -->
-            <img src="{{ url_for('static', filename='logo.png') }}" alt="StudyTrack Logo">
-        </a>
-        <div class="navbar-links">
-            <a href="{{ url_for('dashboard') }}">Dashboard</a>
-            <a href="{{ url_for('courses') }}">Courses</a>
-            <a href="{{ url_for('tasks') }}">Tasks</a>
-            <a href="{{ url_for('calendar_view') }}">Calendar</a>
-            <a href="{{ url_for('logout') }}">Logout</a>
+        <div class="navbar-inner">
+            <a href="{{ url_for('dashboard') }}" class="logo-container">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="StudyTrack Logo">
+            </a>
+
+            <!-- Checks if user is logged in -->
+            {% if session.get('user_id') %}
+            <div class="navbar-links">
+                <a href="{{ url_for('dashboard') }}"
+                    class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
+                <a href="{{ url_for('courses') }}"
+                    class="{{ 'active' if request.endpoint == 'courses' else '' }}">Courses</a>
+                <a href="{{ url_for('tasks') }}" class="{{ 'active' if request.endpoint == 'tasks' else '' }}">Tasks</a>
+                <a href="{{ url_for('calendar_view') }}"
+                    class="{{ 'active' if request.endpoint == 'calendar_view' else '' }}">Calendar</a>
+
+                <!-- Updated User Profile Dropdown -->
+                <div class="user-menu-container">
+                    <!-- Button containing Avatar, Name, and Arrow -->
+                    <div class="profile-btn" id="profileBtn" onclick="toggleDropdown()">
+                        <div class="avatar-circle">
+                            {{ session.get('username')[0] | upper }}
+                        </div>
+                        <span class="user-name-text">{{ session.get('username') }}</span>
+                        <span class="dropdown-arrow">▼</span>
+                    </div>
+
+                    <!-- Dropdown Menu -->
+                    <div class="dropdown-menu" id="userDropdown">
+                        <div class="dropdown-header">
+                            <p>{{ session.get('username') }}</p>
+                            <span>Student Account</span>
+                        </div>
+                        <a href="{{ url_for('dashboard') }}" class="dropdown-item">
+                            <span>🏠</span> Dashboard
+                        </a>
+                        <a href="{{ url_for('logout') }}" class="dropdown-item logout">
+                            <span>🚪</span> Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
     </div>
 
-    <!-- মেইন কন্টেন্ট -->
+    <!-- Main Content -->
     <div class="container">
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
@@ -166,8 +346,9 @@
         {% block content %}{% endblock %}
     </div>
 
-    <!-- Progress Bar Script -->
+    <!-- Scripts -->
     <script>
+        // Progress Bar Animation
         document.addEventListener("DOMContentLoaded", function () {
             let bars = document.querySelectorAll('.progress-bar');
             bars.forEach(function (bar) {
@@ -175,6 +356,30 @@
                 if (width) { bar.style.width = width; }
             });
         });
+
+        // Dropdown Menu Toggle
+        function toggleDropdown() {
+            var dropdown = document.getElementById("userDropdown");
+            var btn = document.getElementById("profileBtn");
+
+            // Toggle the 'show' class for the menu
+            dropdown.classList.toggle("show");
+            // Toggle the 'open' class for the button (to rotate the arrow)
+            btn.classList.toggle("open");
+        }
+
+        // Close dropdown if clicked outside
+        window.onclick = function (event) {
+            if (!event.target.closest('.user-menu-container')) {
+                var dropdown = document.getElementById("userDropdown");
+                var btn = document.getElementById("profileBtn");
+
+                if (dropdown.classList.contains('show')) {
+                    dropdown.classList.remove('show');
+                    btn.classList.remove('open');
+                }
+            }
+        }
     </script>
 </body>
 
