@@ -14,7 +14,8 @@ from flask import jsonify, Response
 app = Flask(__name__)
 app.secret_key = 'super_secret_key_for_studytrack' 
 CSRFProtect(app) 
-DATABASE = 'studytrack.db'
+import os
+DATABASE = os.environ.get('DATABASE_URL', 'studytrack.db')
 
 def get_db():
     db = getattr(g, '_database', None)
@@ -67,7 +68,8 @@ def init_db():
         db.execute('''CREATE TABLE IF NOT EXISTS users (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         username TEXT UNIQUE NOT NULL,
-                        password_hash TEXT NOT NULL)''')
+                        password_hash TEXT NOT NULL,
+                        is_admin BOOLEAN DEFAULT 0)''')
         
         db.execute('''CREATE TABLE IF NOT EXISTS courses (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -150,6 +152,27 @@ def login():
             flash('Invalid username or password.', 'error')
             
     return render_template('login.html', form=form)
+
+@app.route('/admin')
+def admin_panel():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    # Check if current user is admin
+    user = db.execute('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],)).fetchone()
+    if not user or not user['is_admin']:
+        flash('Access denied. You are not an admin.', 'error')
+        return redirect(url_for('dashboard'))
+    
+    # Get all users and their task counts
+    users = db.execute('''SELECT users.id, users.username, users.is_admin, 
+                          COUNT(tasks.id) as task_count 
+                          FROM users LEFT JOIN tasks ON users.id = tasks.user_id 
+                          GROUP BY users.id''').fetchall()
+    
+    return render_template('admin.html', users=users)
+
 
 @app.route('/dashboard')
 def dashboard():

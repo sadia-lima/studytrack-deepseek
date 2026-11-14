@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .admin-card { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #f8fafc; padding: 16px 15px; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; text-align: left; }
+    td { padding: 16px 15px; border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #334155; }
+    tr:hover { background: #f1f5f9; }
+    .badge-admin { background: #fee2e2; color: #b91c1c; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-user { background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+</style>
+
+<div class="page-header">
+    <h2>Admin Panel 👑</h2>
+    <p style="color: #6b7280;">Manage users and monitor usage.</p>
+</div>
+
+<div class="admin-card">
+    <table>
+        <thead>
+            <tr><th>ID</th><th>Username</th><th>Role</th><th>Total Tasks</th></tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td><strong>{{ user.username }}</strong></td>
+                <td>
+                    {% if user.is_admin %}
+                        <span class="badge-admin">Admin</span>
+                    {% else %}
+                        <span class="badge-user">User</span>
+                    {% endif %}
+                </td>
+                <td>{{ user.task_count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -304,6 +304,10 @@
                     class="{{ 'active' if request.endpoint == 'calendar_view' else '' }}">Calendar</a>
                 <a href="{{ url_for('statistics') }}"
                     class="{{ 'active' if request.endpoint == 'statistics' else '' }}">Stats</a>
+                {% if session.get('is_admin') %}
+                <a href="{{ url_for('admin_panel') }}"
+                    class="{{ 'active' if request.endpoint == 'admin_panel' else '' }}">Admin</a>
+                {% endif %}
 
                 <!-- Updated User Profile Dropdown -->
                 <div class="user-menu-container">
