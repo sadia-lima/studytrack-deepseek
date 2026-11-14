@@ -1,8 +1,250 @@
 {% extends "base.html" %}
 {% block content %}
-<h3>Welcome, {{ username }}!</h3>
-<p>This is your dashboard. Feature 2 (Courses) will go here.</p>
-<a href="{{ url_for('logout') }}"><button>Logout</button></a>
-<a href="{{ url_for('courses') }}"><button>Manage Courses</button></a>
-<a href="{{ url_for('tasks') }}"><button style="background: #28a745; margin-top: 10px;">Manage Tasks</button></a>
+<style>
+    :root {
+        --primary-blue: #21548B;
+        --primary-green: #37B24D;
+    }
+
+    .page-header {
+        margin-bottom: 30px;
+    }
+
+    .page-header h1 {
+        margin: 0;
+        font-size: 32px;
+        color: #111827;
+        font-weight: 700;
+    }
+
+    .page-header p {
+        margin: 5px 0 0 0;
+        color: #6b7280;
+        font-size: 15px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 40px;
+    }
+
+    .stat-box {
+        background: white;
+        padding: 25px 20px;
+        border-radius: 12px;
+        text-align: center;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        border-top: 4px solid var(--primary-blue);
+        /* কার্ডের উপরে নীল বর্ডার */
+    }
+
+    .stat-box h2 {
+        margin: 0;
+        font-size: 32px;
+        color: var(--primary-blue);
+        font-weight: 700;
+    }
+
+    .stat-box p {
+        margin: 8px 0 0 0;
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e5e7eb;
+    }
+
+    .task-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        border: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        text-align: left;
+    }
+
+    .task-info h4 {
+        margin: 0 0 6px 0;
+        font-size: 16px;
+        color: #111827;
+        font-weight: 600;
+    }
+
+    .task-meta {
+        font-size: 13px;
+        color: #6b7280;
+    }
+
+    .task-card.overdue {
+        border-left: 5px solid #ef4444;
+    }
+
+    .overdue-text {
+        color: #ef4444;
+        font-weight: 600;
+    }
+
+    .task-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .badge {
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+    }
+
+    .badge-Low {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-Medium {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .badge-High {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .btn-done {
+        background: #ecfdf5;
+        color: var(--primary-green);
+        border: 1px solid var(--primary-green);
+        padding: 6px 14px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .btn-done:hover {
+        background: var(--primary-green);
+        color: white;
+    }
+
+    .progress-container {
+        background: #f3f4f6;
+        border-radius: 10px;
+        height: 8px;
+        width: 100%;
+        margin-top: 12px;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        background: var(--primary-green);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.4s ease;
+    }
+
+    /* প্রোগ্রেস বার সবুজ */
+</style>
+
+<div class="page-header">
+    <h1>Hello, {{ username }}!</h1>
+    <p>Your path to academic success starts here.</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-box">
+        <h2>{{ total_courses }}</h2>
+        <p>Courses</p>
+    </div>
+    <div class="stat-box">
+        <h2 style="color: #111827;">{{ total_tasks }}</h2>
+        <p>Total Tasks</p>
+    </div>
+    <div class="stat-box" style="border-top-color: #ef4444;">
+        <h2 style="color: #ef4444;">{{ overdue_tasks|length }}</h2>
+        <p>Overdue</p>
+    </div>
+    <div class="stat-box" style="border-top-color: var(--primary-green);">
+        <h2 style="color: var(--primary-green);">{{ completed_tasks }}</h2>
+        <p>Completed</p>
+    </div>
+</div>
+
+{% if overdue_tasks %}
+<div style="margin-bottom: 40px;">
+    <div class="section-title" style="color: #ef4444; border-color: #fca5a5;">Overdue</div>
+    {% for task in overdue_tasks %}
+    <div class="task-card overdue">
+        <div class="task-info">
+            <h4>{{ task['title'] }}</h4>
+            <div class="task-meta">{{ task['course_code'] }} | <span class="overdue-text">Due: {{ task['deadline']
+                    }}</span></div>
+        </div>
+        <div class="task-actions"><span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span></div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div style="margin-bottom: 40px;">
+    <div class="section-title">Due in the next 7 days</div>
+    {% if upcoming_tasks %}
+    {% for task in upcoming_tasks %}
+    <div class="task-card">
+        <div class="task-info">
+            <h4>{{ task['title'] }}</h4>
+            <div class="task-meta">{{ task['course_code'] }} | Due: {{ task['deadline'] }}</div>
+        </div>
+        <div class="task-actions">
+            <span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span>
+            <a href="#" class="btn-done" title="Mark as done">✓ Done</a>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p style="color: #6b7280; font-size: 15px;">No tasks due in the next 7 days. Good job!</p>
+    {% endif %}
+</div>
+
+<div>
+    <div class="section-title">Course Progress</div>
+    {% if course_progress %}
+    {% for course in course_progress %}
+    <div class="task-card" style="display: block; padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong style="color: #111827; font-size: 16px;">{{ course.code }} - {{ course.name }}</strong>
+            <span style="color: #6b7280; font-size: 14px; font-weight: 500;">{{ course.done }}/{{ course.total }} tasks
+                ({{ course.progress }}%)</span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar" data-width="{{ course.progress }}%"></div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p style="color: #6b7280; font-size: 15px;">No courses added yet.</p>
+    {% endif %}
+</div>
 {% endblock %}

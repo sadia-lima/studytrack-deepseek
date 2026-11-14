@@ -133,7 +133,59 @@ def login():
 def dashboard():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-    return render_template('dashboard.html', username=session['username'])
+    
+    db = get_db()
+    user_id = session['user_id']
+    today = datetime.now().strftime('%Y-%m-%d')
+    
+    # Calculating the date 7 days from today
+    from datetime import timedelta
+    next_week = (datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d')
+
+    # 1. Upcoming tasks
+    upcoming_tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
+                                   FROM tasks JOIN courses ON tasks.course_id = courses.id 
+                                   WHERE tasks.user_id = ? AND tasks.deadline >= ? AND tasks.deadline <= ? AND tasks.status != 'Done'
+                                   ORDER BY tasks.deadline ASC''', (user_id, today, next_week)).fetchall()
+
+    # 2.Overdue tasks
+    overdue_tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
+                                  FROM tasks JOIN courses ON tasks.course_id = courses.id 
+                                  WHERE tasks.user_id = ? AND tasks.deadline < ? AND tasks.status != 'Done'
+                                  ORDER BY tasks.deadline ASC''', (user_id, today)).fetchall()
+
+    # 3.(Progress %)
+    courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (user_id,)).fetchall()
+    course_progress = []
+    for course in courses:
+        total_tasks = db.execute('SELECT COUNT(*) FROM tasks WHERE course_id = ? AND user_id = ?', (course['id'], user_id)).fetchone()[0]
+        done_tasks = db.execute('SELECT COUNT(*) FROM tasks WHERE course_id = ? AND user_id = ? AND status = "Done"', (course['id'], user_id)).fetchone()[0]
+        
+        progress = 0
+        if total_tasks > 0:
+            progress = int((done_tasks / total_tasks) * 100)
+        
+        course_progress.append({
+            'code': course['code'],
+            'name': course['name'],
+            'total': total_tasks,
+            'done': done_tasks,
+            'progress': progress
+        })
+
+    # ৪. summary statistics
+    total_courses = len(courses)
+    total_tasks = db.execute('SELECT COUNT(*) FROM tasks WHERE user_id = ?', (user_id,)).fetchone()[0]
+    completed_tasks = db.execute('SELECT COUNT(*) FROM tasks WHERE user_id = ? AND status = "Done"', (user_id,)).fetchone()[0]
+
+    return render_template('dashboard.html', 
+                           username=session['username'], 
+                           upcoming_tasks=upcoming_tasks, 
+                           overdue_tasks=overdue_tasks, 
+                           course_progress=course_progress,
+                           total_courses=total_courses,
+                           total_tasks=total_tasks,
+                           completed_tasks=completed_tasks)
 
 @app.route('/courses', methods=['GET', 'POST'])
 def courses():
@@ -177,7 +229,7 @@ def tasks():
     db = get_db()
     form = TaskForm()
     
-    # ড্রপডাউনে ইউজারের কোর্সগুলো দেখানোর জন্য
+    # Populating the dropdown with the user's courses
     user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
     form.course_id.choices = [(c['id'], f"{c['code']} - {c['name']}") for c in user_courses]
 
