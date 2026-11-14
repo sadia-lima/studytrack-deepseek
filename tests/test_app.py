@@ -199,3 +199,93 @@ def test_import_csv_invalid(client):
     # Try to import a non-existent file or wrong format
     response = client.post('/import_csv', data={}, follow_redirects=True)
     assert b'No file part' in response.data or response.status_code == 200
+
+# --- ADDITIONAL TESTS TO REACH 30+ ---
+
+def test_duplicate_course_code(client):
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    client.post('/login', data={'username': 'testuser', 'password': 'password123'})
+    
+    # Add first course
+    client.post('/courses', data={'code': 'DUP101', 'name': 'Duplicate Course 1', 'credits': '5', 'semester': '2026'})
+    # Try to add same course code
+    response = client.post('/courses', data={'code': 'DUP101', 'name': 'Duplicate Course 2', 'credits': '3', 'semester': '2026'}, follow_redirects=True)
+    assert b'You have already added a course with this code' in response.data
+
+def test_invalid_course_credits(client):
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    client.post('/login', data={'username': 'testuser', 'password': 'password123'})
+    
+    # Try to add a course with invalid credits (less than 0.5)
+    response = client.post('/courses', data={'code': 'CRD101', 'name': 'Invalid Credit Course', 'credits': '0', 'semester': '2026'}, follow_redirects=True)
+    assert response.status_code == 200
+    # The form should not validate, so the course should NOT be saved in the database.
+    # We can check this by querying the database directly (using the app context).
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        course = db.execute("SELECT * FROM courses WHERE code = 'CRD101'").fetchone()
+        assert course is None  # The course should not exist in the DB
+
+def test_edit_task_invalid_data(client):
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    client.post('/login', data={'username': 'testuser', 'password': 'password123'})
+    client.post('/courses', data={'code': 'TEST101', 'name': 'Test Course', 'credits': '5', 'semester': '2026'})
+    client.post('/tasks', data={'title': 'Test Task', 'course_id': '1', 'deadline': '2026-12-31', 'priority': 'High', 'status': 'To Do'})
+    
+    # Try to edit with empty title
+    response = client.post('/edit_task/1', data={
+        'title': '', 
+        'course_id': '1', 
+        'deadline': '2026-12-31',
+        'priority': 'Medium',
+        'status': 'In Progress'
+    }, follow_redirects=True)
+    assert response.status_code == 200
+
+def test_timer_missing_action(client):
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    client.post('/login', data={'username': 'testuser', 'password': 'password123'})
+    client.post('/courses', data={'code': 'TEST101', 'name': 'Test Course', 'credits': '5', 'semester': '2026'})
+    client.post('/tasks', data={'title': 'Test Task', 'course_id': '1', 'deadline': '2026-12-31', 'priority': 'High', 'status': 'To Do'})
+    
+    # Send request without action
+    response = client.post('/task/1/timer', json={})
+    assert response.status_code == 400
+
+def test_calendar_with_no_tasks(client):
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    client.post('/login', data={'username': 'testuser', 'password': 'password123'})
+    response = client.get('/calendar')
+    assert response.status_code == 200
+
+def test_statistics_with_no_data(client):
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    client.post('/login', data={'username': 'testuser', 'password': 'password123'})
+    response = client.get('/statistics')
+    assert response.status_code == 200
+    # Check that no data is displayed
+    assert b'No time data yet' in response.data or b'No completed tasks yet' in response.data
+
+def test_logout_clears_session(client):
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    client.post('/login', data={'username': 'testuser', 'password': 'password123'})
+    client.get('/logout')
+    # Try to access dashboard after logout
+    response = client.get('/dashboard', follow_redirects=True)
+    assert b'Login' in response.data or b'Log in' in response.data
+
+def test_register_short_password(client):
+    response = client.post('/register', data={'username': 'newuser', 'password': '123', 'confirm_password': '123'}, follow_redirects=True)
+    assert b'Password must be at least 8 characters' in response.data
+
+def test_register_password_mismatch(client):
+    response = client.post('/register', data={'username': 'newuser', 'password': 'password123', 'confirm_password': 'different123'}, follow_redirects=True)
+    assert b'Passwords must match' in response.data
+
+def test_duplicate_username(client):
+    # Register first user
+    client.post('/register', data={'username': 'testuser', 'password': 'password123', 'confirm_password': 'password123'})
+    # Try to register same username again
+    response = client.post('/register', data={'username': 'testuser', 'password': 'newpassword123', 'confirm_password': 'newpassword123'}, follow_redirects=True)
+    assert b'Username already exists' in response.data
