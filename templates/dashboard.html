@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+    <h3>Welcome, {{ username }}!</h3>
+    <p>This is your dashboard. Feature 2 (Courses) will go here.</p>
+    <a href="{{ url_for('logout') }}"><button>Logout</button></a>
+{% endblock %}
