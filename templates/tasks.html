@@ -1,58 +1,54 @@
 {% extends "base.html" %}
 {% block content %}
-    <h3>Your Tasks</h3>
-    
-    <form method="POST" style="margin-bottom: 20px; text-align: left;">
-        <input type="text" name="title" placeholder="Task Title" required>
-        
-        <select name="course_id" required style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;">
-            <option value="">Select a Course</option>
-            {% for course in courses %}
-                <option value="{{ course['id'] }}">{{ course['code'] }} - {{ course['name'] }}</option>
-            {% endfor %}
-        </select>
+<h3>Your Tasks</h3>
 
-        <label>Deadline:</label>
-        <input type="date" name="deadline" required>
+<form method="POST" style="text-align: left;">
+    {{ form.hidden_tag() }} <!-- CSRF Token -->
 
-        <label>Priority:</label>
-        <select name="priority" required>
-            <option value="Low">Low</option>
-            <option value="Medium">Medium</option>
-            <option value="High">High</option>
-        </select>
+    {{ form.title(placeholder="Task Title") }}
+    {% for error in form.title.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
 
-        <label>Status:</label>
-        <select name="status" required>
-            <option value="To Do">To Do</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Done">Done</option>
-        </select>
+    {{ form.course_id() }}
+    {% for error in form.course_id.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
 
-        <input type="number" step="0.5" name="estimated_hours" placeholder="Estimated Hours (Optional)">
-        <input type="text" name="description" placeholder="Description (Optional)">
-        
-        <button type="submit">Add Task</button>
-    </form>
+    <label>Deadline:</label>
+    {{ form.deadline() }}
+    {% for error in form.deadline.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
 
-    <hr>
-    
-    {% if tasks %}
-        <ul style="list-style-type: none; padding: 0; text-align: left;">
-        {% for task in tasks %}
-            <!-- Overdue চেক -->
-            {% set is_overdue = task['deadline'] < today and task['status'] != 'Done' %}
-            <li style="background: {% if is_overdue %}#ffcccc{% else %}#eee{% endif %}; padding: 10px; margin-bottom: 5px; border-radius: 4px;">
-                <strong>{{ task['title'] }}</strong> ({{ task['course_code'] }})<br>
-                <small>Deadline: {{ task['deadline'] }} | Priority: {{ task['priority'] }} | Status: {{ task['status'] }}</small><br>
-                {% if is_overdue %}<span style="color: red; font-weight: bold;">OVERDUE!</span>{% endif %}
-                <a href="{{ url_for('delete_task', id=task['id']) }}" style="color: red; float: right;">Delete</a>
-            </li>
+    <div style="display: flex; gap: 10px; margin: 10px 0;">
+        <div>
+            <label>Priority:</label>
+            {{ form.priority() }}
+        </div>
+        <div>
+            <label>Status:</label>
+            {{ form.status() }}
+        </div>
+    </div>
+
+    {{ form.estimated_hours(placeholder="Estimated Hours (Optional)") }}
+    {{ form.description(placeholder="Description (Optional)") }}
+
+    {{ form.submit() }}
+</form>
+
+<hr>
+
+{% if tasks %}
+<ul style="list-style-type: none; padding: 0; text-align: left;">
+    {% for task in tasks %}
+    {% set is_overdue = task['deadline'] < today and task['status'] !='Done' %} <li class="{% if is_overdue %}overdue-task{% else %}normal-task{% endif %}" style="padding: 10px; margin-bottom: 5px; border-radius: 4px;">
+        <strong>{{ task['title'] }}</strong> ({{ task['course_code'] }})<br>
+        <small>Deadline: {{ task['deadline'] }} | Priority: {{ task['priority'] }} | Status: {{ task['status']
+            }}</small><br>
+        {% if is_overdue %}<span style="color: red; font-weight: bold;">OVERDUE!</span>{% endif %}
+        <a href="{{ url_for('delete_task', id=task['id']) }}" style="color: red; float: right;">Delete</a>
+        </li>
         {% endfor %}
-        </ul>
-    {% else %}
-        <p>No tasks added yet.</p>
-    {% endif %}
-    
-    <p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
+</ul>
+{% else %}
+<p>No tasks added yet.</p>
+{% endif %}
+
+<p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
 {% endblock %}

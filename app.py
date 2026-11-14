@@ -1,9 +1,14 @@
 import sqlite3
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_wtf.csrf import CSRFProtect
+from flask_wtf import FlaskForm
+from wtforms import StringField, SubmitField, validators, SelectField, DateField, FloatField
+from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = 'super_secret_key_for_studytrack' # for session security
+CSRFProtect(app) # CSRF Protection
 DATABASE = 'studytrack.db'
 
 # creating database connection function
@@ -19,6 +24,25 @@ def close_connection(exception):
     db = getattr(g, '_database', None)
     if db is not None:
         db.close()
+
+
+  # --- form classes (for-Validation) ---
+class CourseForm(FlaskForm):
+    code = StringField('Course Code', [validators.DataRequired(message="Course code is required."), validators.Length(min=3, max=20)])
+    name = StringField('Course Name', [validators.DataRequired(message="Course name is required.")])
+    credits = FloatField('Credits', [validators.DataRequired(message="Credits are required."), validators.NumberRange(min=0.5, max=30)])
+    semester = StringField('Semester', [validators.DataRequired(message="Semester is required.")])
+    submit = SubmitField('Add Course')
+
+class TaskForm(FlaskForm):
+    title = StringField('Task Title', [validators.DataRequired(message="Task title is required.")])
+    course_id = SelectField('Course', coerce=int, validators=[validators.DataRequired()])
+    deadline = DateField('Deadline', format='%Y-%m-%d', validators=[validators.DataRequired(message="Deadline is required.")])
+    priority = SelectField('Priority', choices=[('Low', 'Low'), ('Medium', 'Medium'), ('High', 'High')])
+    status = SelectField('Status', choices=[('To Do', 'To Do'), ('In Progress', 'In Progress'), ('Done', 'Done')])
+    estimated_hours = FloatField('Estimated Hours (Optional)', validators=[validators.Optional()])
+    description = StringField('Description (Optional)')
+    submit = SubmitField('Add Task')      
 
 # creating database table if not exists
 def init_db():
@@ -117,24 +141,20 @@ def courses():
         return redirect(url_for('login'))
     
     db = get_db()
-    if request.method == 'POST':
-        code = request.form['code']
-        name = request.form['name']
-        credits = request.form['credits']
-        semester = request.form['semester']
-        
+    form = CourseForm()
+    
+    if form.validate_on_submit():
         try:
             db.execute('INSERT INTO courses (user_id, code, name, credits, semester) VALUES (?, ?, ?, ?, ?)',
-                       (session['user_id'], code, name, credits, semester))
+                       (session['user_id'], form.code.data, form.name.data, form.credits.data, form.semester.data))
             db.commit()
             flash('Course added successfully!', 'success')
+            return redirect(url_for('courses'))
         except sqlite3.IntegrityError:
             flash('You have already added a course with this code.', 'error')
-        return redirect(url_for('courses'))
 
-    # Display user's courses
     user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
-    return render_template('courses.html', courses=user_courses)
+    return render_template('courses.html', courses=user_courses, form=form)
 
 @app.route('/delete_course/<int:id>')
 def delete_course(id):
@@ -155,35 +175,27 @@ def tasks():
         return redirect(url_for('login'))
     
     db = get_db()
-    if request.method == 'POST':
-        title = request.form['title']
-        course_id = request.form['course_id']
-        deadline = request.form['deadline']
-        priority = request.form['priority']
-        status = request.form['status']
-        estimated_hours = request.form['estimated_hours'] or None
-        description = request.form['description']
+    form = TaskForm()
+    
+    # ড্রপডাউনে ইউজারের কোর্সগুলো দেখানোর জন্য
+    user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
+    form.course_id.choices = [(c['id'], f"{c['code']} - {c['name']}") for c in user_courses]
 
+    if form.validate_on_submit():
         db.execute('''INSERT INTO tasks (user_id, course_id, title, description, deadline, priority, status, estimated_hours) 
                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
-                   (session['user_id'], course_id, title, description, deadline, priority, status, estimated_hours))
+                   (session['user_id'], form.course_id.data, form.title.data, form.description.data, 
+                    form.deadline.data.strftime('%Y-%m-%d'), form.priority.data, form.status.data, form.estimated_hours.data))
         db.commit()
         flash('Task added successfully!', 'success')
         return redirect(url_for('tasks'))
 
-    # Display user's courses for the dropdown in task creation
-    user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
-    
-    # Display user's tasks with course codes
     user_tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
                                FROM tasks JOIN courses ON tasks.course_id = courses.id 
                                WHERE tasks.user_id = ? ORDER BY tasks.deadline ASC''', (session['user_id'],)).fetchall()
     
-    # Get today's date for highlighting tasks due today
-    from datetime import datetime
     today = datetime.now().strftime('%Y-%m-%d')
-
-    return render_template('tasks.html', courses=user_courses, tasks=user_tasks, today=today)
+    return render_template('tasks.html', courses=user_courses, tasks=user_tasks, today=today, form=form)
 
 @app.route('/delete_task/<int:id>')
 def delete_task(id):
