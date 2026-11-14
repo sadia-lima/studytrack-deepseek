@@ -1,54 +1,201 @@
 {% extends "base.html" %}
 {% block content %}
-<h3>Your Tasks</h3>
+<style>
+    .task-form-container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e5e7eb;
+        margin-bottom: 30px;
+        text-align: left;
+    }
 
-<form method="POST" style="text-align: left;">
-    {{ form.hidden_tag() }} <!-- CSRF Token -->
+    .task-list-container {
+        text-align: left;
+    }
 
-    {{ form.title(placeholder="Task Title") }}
-    {% for error in form.title.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
+    .task-card {
+        background: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        border: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
 
-    {{ form.course_id() }}
-    {% for error in form.course_id.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
+    .task-card.overdue {
+        border-left: 4px solid #ef4444;
+        background: #fff5f5;
+    }
 
-    <label>Deadline:</label>
-    {{ form.deadline() }}
-    {% for error in form.deadline.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
+    .task-info h4 {
+        margin: 0 0 5px 0;
+        font-size: 16px;
+        color: #111827;
+    }
 
-    <div style="display: flex; gap: 10px; margin: 10px 0;">
-        <div>
-            <label>Priority:</label>
-            {{ form.priority() }}
+    .task-meta {
+        font-size: 13px;
+        color: #6b7280;
+    }
+
+    .task-meta span {
+        margin-right: 10px;
+    }
+
+    .task-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .badge {
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .badge-Low {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-Medium {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .badge-High {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .btn-delete {
+        color: #ef4444;
+        text-decoration: none;
+        font-weight: bold;
+        font-size: 14px;
+        transition: 0.2s;
+    }
+
+    .btn-delete:hover {
+        color: #b91c1c;
+    }
+
+    .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e5e7eb;
+    }
+</style>
+
+<h3 class="section-title">Manage Tasks</h3>
+
+<!-- Add Task Form -->
+<div class="task-form-container">
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <label style="font-size: 13px; font-weight: 600; color: #374151;">Title:</label>
+        {{ form.title(placeholder="Task Title", style="width: 100%; padding: 10px; margin: 5px 0 15px 0; border: 1px
+        solid #ccc; border-radius: 5px;") }}
+        {% for error in form.title.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
+
+        <label style="font-size: 13px; font-weight: 600; color: #374151;">Course:</label>
+        {{ form.course_id(style="width: 100%; padding: 10px; margin: 5px 0 15px 0; border: 1px solid #ccc;
+        border-radius: 5px;") }}
+        {% for error in form.course_id.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{% endfor %}
+
+        <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+            <div style="flex: 1;">
+                <label style="font-size: 13px; font-weight: 600; color: #374151;">Deadline:</label>
+                {{ form.deadline(style="width: 100%; padding: 10px; margin: 5px 0 0 0; border: 1px solid #ccc;
+                border-radius: 5px;") }}
+                {% for error in form.deadline.errors %}<span style="color:red; font-size: 12px;">{{ error }}</span>{%
+                endfor %}
+            </div>
+            <div style="flex: 1;">
+                <label style="font-size: 13px; font-weight: 600; color: #374151;">Priority:</label>
+                {{ form.priority(style="width: 100%; padding: 10px; margin: 5px 0 0 0; border: 1px solid #ccc;
+                border-radius: 5px;") }}
+            </div>
+            <div style="flex: 1;">
+                <label style="font-size: 13px; font-weight: 600; color: #374151;">Status:</label>
+                {{ form.status(style="width: 100%; padding: 10px; margin: 5px 0 0 0; border: 1px solid #ccc;
+                border-radius: 5px;") }}
+            </div>
         </div>
-        <div>
-            <label>Status:</label>
-            {{ form.status() }}
+
+        <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+            <div style="flex: 1;">
+                <label style="font-size: 13px; font-weight: 600; color: #374151;">Repeat:</label>
+                {{ form.repeat_type(style="width: 100%; padding: 10px; margin: 5px 0 0 0; border: 1px solid #ccc;
+                border-radius: 5px;") }}
+            </div>
+            <div style="flex: 1;">
+                <label style="font-size: 13px; font-weight: 600; color: #374151;">Repeat Until:</label>
+                {{ form.repeat_end(style="width: 100%; padding: 10px; margin: 5px 0 0 0; border: 1px solid #ccc;
+                border-radius: 5px;") }}
+            </div>
         </div>
-    </div>
 
-    {{ form.estimated_hours(placeholder="Estimated Hours (Optional)") }}
-    {{ form.description(placeholder="Description (Optional)") }}
+        <div style="display: flex; gap: 15px; margin-bottom: 20px;">
+            <div style="flex: 1;">
+                <label style="font-size: 13px; font-weight: 600; color: #374151;">Estimated Hours:</label>
+                {{ form.estimated_hours(placeholder="e.g., 2.5", style="width: 100%; padding: 10px; margin: 5px 0 0 0;
+                border: 1px solid #ccc; border-radius: 5px;") }}
+            </div>
+            <div style="flex: 1;">
+                <label style="font-size: 13px; font-weight: 600; color: #374151;">Description:</label>
+                {{ form.description(placeholder="Optional details", style="width: 100%; padding: 10px; margin: 5px 0 0
+                0; border: 1px solid #ccc; border-radius: 5px;") }}
+            </div>
+        </div>
 
-    {{ form.submit() }}
-</form>
+        {{ form.submit(style="width: 100%; padding: 12px; background: #21548B; color: white; border: none;
+        border-radius: 5px; font-weight: bold; cursor: pointer;") }}
+    </form>
+</div>
 
-<hr>
+<hr style="border: 0; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+
+<!-- Task List -->
+<h3 class="section-title">Your Tasks</h3>
 
 {% if tasks %}
-<ul style="list-style-type: none; padding: 0; text-align: left;">
+<div class="task-list-container">
     {% for task in tasks %}
-    {% set is_overdue = task['deadline'] < today and task['status'] !='Done' %} <li class="{% if is_overdue %}overdue-task{% else %}normal-task{% endif %}" style="padding: 10px; margin-bottom: 5px; border-radius: 4px;">
-        <strong>{{ task['title'] }}</strong> ({{ task['course_code'] }})<br>
-        <small>Deadline: {{ task['deadline'] }} | Priority: {{ task['priority'] }} | Status: {{ task['status']
-            }}</small><br>
-        {% if is_overdue %}<span style="color: red; font-weight: bold;">OVERDUE!</span>{% endif %}
-        <a href="{{ url_for('delete_task', id=task['id']) }}" style="color: red; float: right;">Delete</a>
-        </li>
-        {% endfor %}
-</ul>
+    {% set is_overdue = task['deadline'] < today and task['status'] !='Done' %} <div
+        class="task-card {% if is_overdue %}overdue{% endif %}">
+        <div class="task-info">
+            <h4>{{ task['title'] }} {% if is_overdue %}<span style="color: red; font-size: 12px;">(OVERDUE)</span>{%
+                endif %}</h4>
+            <div class="task-meta">
+                <span>📚 {{ task['course_code'] }}</span>
+                <span>📅 Due: {{ task['deadline'] }}</span>
+                <span>⏳ Status: {{ task['status'] }}</span>
+            </div>
+        </div>
+        <div class="task-actions">
+            <span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span>
+            <a href="{{ url_for('delete_task', id=task['id']) }}" class="btn-delete">🗑 Delete</a>
+        </div>
+</div>
+{% endfor %}
+</div>
 {% else %}
-<p>No tasks added yet.</p>
+<div
+    style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb; text-align: center; color: #6b7280;">
+    No tasks added yet. Start by adding a task above!
+</div>
 {% endif %}
 
-<p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
 {% endblock %}

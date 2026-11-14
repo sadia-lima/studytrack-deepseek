@@ -1,11 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
-    <h3>Register</h3>
-    <form method="POST">
-        <input type="text" name="username" placeholder="Username" required>
-        <input type="password" name="password" placeholder="Password (min 8 chars)" required>
-        <input type="password" name="confirm_password" placeholder="Confirm Password" required>
-        <button type="submit">Register</button>
+<div
+    style="max-width: 420px; margin: 50px auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center;">
+
+    <!-- লোগো -->
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="StudyTrack Logo"
+        style="height: 65px; margin-bottom: 10px;">
+    <h2 style="color: #21548B; margin-top: 0; font-size: 24px; font-weight: 700;">Create an Account</h2>
+    <p style="color: #6b7280; margin-bottom: 30px; font-size: 14px;">Join StudyTrack and organize your studies</p>
+
+    <form method="POST" style="text-align: left;">
+        {{ form.hidden_tag() }} <!-- CSRF Token (খুবই জরুরি) -->
+
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 14px; font-weight: 600; color: #374151;">Username</label>
+            {{ form.username(placeholder="Choose a username", style="width: 100%; padding: 12px; margin-top: 5px;
+            border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;") }}
+            {% for error in form.username.errors %}<span style="color:#ef4444; font-size: 12px;">{{ error }}</span>{%
+            endfor %}
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 14px; font-weight: 600; color: #374151;">Password</label>
+            {{ form.password(placeholder="Min. 8 characters", style="width: 100%; padding: 12px; margin-top: 5px;
+            border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;") }}
+            {% for error in form.password.errors %}<span style="color:#ef4444; font-size: 12px;">{{ error }}</span>{%
+            endfor %}
+        </div>
+
+        <div style="margin-bottom: 25px;">
+            <label style="font-size: 14px; font-weight: 600; color: #374151;">Confirm Password</label>
+            {{ form.confirm_password(placeholder="Confirm your password", style="width: 100%; padding: 12px; margin-top:
+            5px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;") }}
+            {% for error in form.confirm_password.errors %}<span style="color:#ef4444; font-size: 12px;">{{ error
+                }}</span>{% endfor %}
+        </div>
+
+        {{ form.submit(style="width: 100%; padding: 14px; background: #37B24D; color: white; border: none;
+        border-radius: 8px; font-weight: 600; font-size: 16px; cursor: pointer; transition: 0.2s;") }}
     </form>
-    <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+
+    <p style="margin-top: 25px; font-size: 14px; color: #6b7280;">
+        Already have an account?
+        <a href="{{ url_for('login') }}" style="color: #21548B; font-weight: 600; text-decoration: none;">Login here</a>
+    </p>
+</div>
 {% endblock %}
