@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+    <h3>Your Courses</h3>
+    
+    <form method="POST" style="margin-bottom: 20px;">
+        <input type="text" name="code" placeholder="Course Code (e.g., 5G00GC15)" required>
+        <input type="text" name="name" placeholder="Course Name" required>
+        <input type="number" step="0.5" name="credits" placeholder="Credits (e.g., 5)" required>
+        <input type="text" name="semester" placeholder="Semester (e.g., Autumn 2026)" required>
+        <button type="submit">Add Course</button>
+    </form>
+
+    <hr>
+    
+    {% if courses %}
+        <ul style="list-style-type: none; padding: 0;">
+        {% for course in courses %}
+            <li style="background: #eee; padding: 10px; margin-bottom: 5px; border-radius: 4px;">
+                <strong>{{ course['code'] }}</strong> - {{ course['name'] }} ({{ course['credits'] }} cr, {{ course['semester'] }})
+                <a href="{{ url_for('delete_course', id=course['id']) }}" style="color: red; float: right;">Delete</a>
+            </li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>No courses added yet.</p>
+    {% endif %}
+    
+    <p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
+{% endblock %}

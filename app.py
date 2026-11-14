@@ -28,6 +28,16 @@ def init_db():
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         username TEXT UNIQUE NOT NULL,
                         password_hash TEXT NOT NULL)''')
+        # Creating courses table with a foreign key reference to users
+        db.execute('''CREATE TABLE IF NOT EXISTS courses (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        code TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        credits REAL,
+                        semester TEXT,
+                        FOREIGN KEY (user_id) REFERENCES users (id),
+                        UNIQUE(user_id, code))''')
         db.commit()
 
 # --- (Routes) ---
@@ -85,6 +95,42 @@ def dashboard():
     if 'user_id' not in session:
         return redirect(url_for('login'))
     return render_template('dashboard.html', username=session['username'])
+
+@app.route('/courses', methods=['GET', 'POST'])
+def courses():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    if request.method == 'POST':
+        code = request.form['code']
+        name = request.form['name']
+        credits = request.form['credits']
+        semester = request.form['semester']
+        
+        try:
+            db.execute('INSERT INTO courses (user_id, code, name, credits, semester) VALUES (?, ?, ?, ?, ?)',
+                       (session['user_id'], code, name, credits, semester))
+            db.commit()
+            flash('Course added successfully!', 'success')
+        except sqlite3.IntegrityError:
+            flash('You have already added a course with this code.', 'error')
+        return redirect(url_for('courses'))
+
+    # Display user's courses
+    user_courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (session['user_id'],)).fetchall()
+    return render_template('courses.html', courses=user_courses)
+
+@app.route('/delete_course/<int:id>')
+def delete_course(id):
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    db = get_db()
+    # Ensure that the course belongs to the logged-in user before deleting
+    db.execute('DELETE FROM courses WHERE id = ? AND user_id = ?', (id, session['user_id']))
+    db.commit()
+    flash('Course deleted.', 'success')
+    return redirect(url_for('courses'))
 
 @app.route('/logout')
 def logout():
