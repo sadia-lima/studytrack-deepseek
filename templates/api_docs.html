@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .api-container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+    .endpoint { background: #f8fafc; padding: 15px; border-radius: 8px; border-left: 4px solid #21548B; margin-bottom: 20px; }
+    .method { font-weight: bold; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px; margin-right: 10px; }
+    .get { background: #21548B; }
+    .post { background: #37B24D; }
+    code { background: #e5e7eb; padding: 2px 6px; border-radius: 4px; font-family: monospace; color: #ef4444; }
+    pre { background: #1e293b; color: #e2e8f0; padding: 15px; border-radius: 8px; overflow-x: auto; }
+</style>
+
+<div class="api-container">
+    <h2 style="margin-top: 0; color: #21548B;">StudyTrack REST API Documentation</h2>
+    <p style="color: #64748b; margin-bottom: 30px;">Use these endpoints to interact with your StudyTrack data programmatically. Authentication is handled via session cookies.</p>
+
+    <h3>Base URL</h3>
+    <p><code>http://127.0.0.1:5000/api</code></p>
+
+    <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;">
+
+    <!-- GET Endpoint -->
+    <div class="endpoint">
+        <h4 style="margin: 0 0 10px 0;"><span class="method get">GET</span> /api/tasks</h4>
+        <p>Retrieves a JSON list of all tasks for the currently logged-in user.</p>
+        <p><strong>Example Response:</strong></p>
+        <pre>[
+    {
+        "id": 1,
+        "title": "Finish AI Project",
+        "deadline": "2026-12-10",
+        "priority": "High",
+        "status": "In Progress",
+        "course_code": "5G00GC15"
+    }
+]</pre>
+    </div>
+
+    <!-- POST Endpoint -->
+    <div class="endpoint" style="border-left-color: #37B24D;">
+        <h4 style="margin: 0 0 10px 0;"><span class="method post">POST</span> /api/tasks</h4>
+        <p>Creates a new task. Requires a JSON body.</p>
+        <p><strong>Required JSON Fields:</strong> <code>title</code>, <code>course_id</code>, <code>deadline</code> (YYYY-MM-DD)</p>
+        <p><strong>Example Request Body:</strong></p>
+        <pre>{
+    "title": "New Task from API",
+    "course_id": 1,
+    "deadline": "2026-12-15",
+    "priority": "Medium",
+    "status": "To Do",
+    "description": "Created via REST API"
+}</pre>
+    </div>
+</div>
+{% endblock %}

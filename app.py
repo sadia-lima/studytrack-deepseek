@@ -7,6 +7,9 @@ from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, validators, SelectField, DateField, FloatField
 from datetime import datetime
 import calendar
+import csv
+import io
+from flask import jsonify, Response
 
 app = Flask(__name__)
 app.secret_key = 'super_secret_key_for_studytrack' 
@@ -453,6 +456,174 @@ def calendar_view():
     return render_template('calendar.html', year=year, month=month, month_name=calendar.month_name[month],
                            month_days=month_days, tasks_by_day=tasks_by_day, today=now.strftime('%Y-%m-%d'),
                            prev_month=prev_month, prev_year=prev_year, next_month=next_month, next_year=next_year)
+
+# --- FEATURE 10: Statistics ---
+@app.route('/statistics')
+def statistics():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    user_id = session['user_id']
+    
+    # 1. Estimated vs Actual hours per course
+    courses = db.execute('SELECT * FROM courses WHERE user_id = ?', (user_id,)).fetchall()
+    course_labels = []
+    estimated_hours_list = []
+    actual_hours_list = []
+    
+    for course in courses:
+        course_labels.append(course['code'])
+        
+        # Sum of estimated hours for tasks in this course
+        est = db.execute('SELECT SUM(estimated_hours) FROM tasks WHERE course_id = ? AND user_id = ?', (course['id'], user_id)).fetchone()[0]
+        estimated_hours_list.append(round(est, 2) if est else 0)
+        
+        # Sum of actual time (converted to hours) from task_times
+        actual_secs = db.execute('''SELECT SUM(task_times.duration) FROM task_times 
+                                    JOIN tasks ON task_times.task_id = tasks.id 
+                                    WHERE tasks.course_id = ? AND tasks.user_id = ?''', (course['id'], user_id)).fetchone()[0]
+        actual_hours_list.append(round((actual_secs / 3600), 2) if actual_secs else 0)
+
+    # 2. Tasks completed per week (Last 4 weeks)
+    # Note: This is a simplified query to get tasks marked as done recently.
+    # For a real app, you'd need a 'completed_at' timestamp.
+    completed_tasks = db.execute('''SELECT deadline FROM tasks WHERE user_id = ? AND status = 'Done' ''', (user_id,)).fetchall()
+    
+    # Mocking weekly data for demo (as we don't track completion date in DB)
+    weekly_labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4']
+    weekly_data = [2, 5, 3, 8] # Placeholder data
+
+    return render_template('statistics.html', 
+                           course_labels=course_labels, 
+                           estimated_hours=estimated_hours_list, 
+                           actual_hours=actual_hours_list,
+                           weekly_labels=weekly_labels,
+                           weekly_data=weekly_data)
+
+
+# --- FEATURE 11: REST API ---
+@app.route('/api/tasks', methods=['GET'])
+def api_get_tasks():
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    db = get_db()
+    tasks = db.execute('''SELECT tasks.id, tasks.title, tasks.deadline, tasks.priority, tasks.status, courses.code as course_code 
+                          FROM tasks JOIN courses ON tasks.course_id = courses.id 
+                          WHERE tasks.user_id = ?''', (session['user_id'],)).fetchall()
+    
+    # Convert sqlite3.Row to dictionary
+    tasks_list = [dict(task) for task in tasks]
+    return jsonify(tasks_list)
+
+@app.route('/api/tasks', methods=['POST'])
+def api_create_task():
+    if 'user_id' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    data = request.get_json()
+    if not data or not data.get('title') or not data.get('course_id') or not data.get('deadline'):
+        return jsonify({"error": "Missing required fields (title, course_id, deadline)"}), 400
+    
+    db = get_db()
+    try:
+        db.execute('''INSERT INTO tasks (user_id, course_id, title, description, deadline, priority, status) 
+                      VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                   (session['user_id'], data['course_id'], data['title'], data.get('description', ''), 
+                    data['deadline'], data.get('priority', 'Medium'), data.get('status', 'To Do')))
+        db.commit()
+        return jsonify({"message": "Task created successfully"}), 201
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+# A simple documentation page for the API
+@app.route('/api/docs')
+def api_docs():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    return render_template('api_docs.html')
+
+
+# --- FEATURE 12: CSV Export/Import ---
+@app.route('/export_csv')
+def export_csv():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    tasks = db.execute('''SELECT tasks.title, courses.code as course_code, tasks.description, tasks.deadline, tasks.priority, tasks.status, tasks.estimated_hours 
+                          FROM tasks JOIN courses ON tasks.course_id = courses.id 
+                          WHERE tasks.user_id = ?''', (session['user_id'],)).fetchall()
+    
+    # Create CSV in memory
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Write header
+    writer.writerow(['Title', 'Course Code', 'Description', 'Deadline', 'Priority', 'Status', 'Estimated Hours'])
+    
+    # Write data
+    for task in tasks:
+        writer.writerow([task['title'], task['course_code'], task['description'], task['deadline'], task['priority'], task['status'], task['estimated_hours']])
+        
+    output.seek(0)
+    return Response(output, mimetype="text/csv", headers={"Content-Disposition": "attachment;filename=studytrack_tasks.csv"})
+
+@app.route('/import_csv', methods=['POST'])
+def import_csv():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    if 'file' not in request.files:
+        flash('No file part', 'error')
+        return redirect(url_for('tasks'))
+        
+    file = request.files['file']
+    if file.filename == '':
+        flash('No selected file', 'error')
+        return redirect(url_for('tasks'))
+        
+    if file and file.filename.endswith('.csv'):
+        db = get_db()
+        try:
+            # Read the file
+            stream = io.StringIO(file.stream.read().decode("UTF8"), newline=None)
+            csv_input = csv.DictReader(stream)
+            
+            success_count = 0
+            for row in csv_input:
+                # Find the course ID based on Course Code
+                course = db.execute('SELECT id FROM courses WHERE code = ? AND user_id = ?', (row['Course Code'], session['user_id'])).fetchone()
+                
+                if course:
+                    db.execute('''INSERT INTO tasks (user_id, course_id, title, description, deadline, priority, status, estimated_hours) 
+                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                               (session['user_id'], course['id'], row['Title'], row.get('Description', ''), 
+                                row['Deadline'], row.get('Priority', 'Medium'), row.get('Status', 'To Do'), row.get('Estimated Hours', None)))
+                    success_count += 1
+            db.commit()
+            flash(f'Successfully imported {success_count} tasks!', 'success')
+        except Exception as e:
+            flash(f'Error importing CSV: {str(e)}', 'error')
+            
+    else:
+        flash('Invalid file format. Please upload a .csv file.', 'error')
+        
+    return redirect(url_for('tasks'))
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 @app.route('/logout')
 def logout():

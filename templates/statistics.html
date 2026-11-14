@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    .page-header {
+        margin-bottom: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+    }
+
+    .page-header h2 {
+        margin: 0;
+        font-size: 28px;
+        color: #111827;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+    }
+
+    .page-header p {
+        margin: 5px 0 0 0;
+        color: #6b7280;
+        font-size: 15px;
+    }
+
+    /* Stats Grid Layout */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+    }
+
+    /* Modern Chart Card */
+    .chart-card {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+        border: 1px solid #e2e8f0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Decorative top border for the cards */
+    .chart-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #21548B, #37B24D);
+    }
+
+    .chart-card h3 {
+        margin-top: 0;
+        color: #1f2937;
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* Empty State Styling */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 250px;
+        text-align: center;
+        color: #9ca3af;
+    }
+
+    .empty-state svg {
+        width: 60px;
+        height: 60px;
+        margin-bottom: 15px;
+        opacity: 0.5;
+    }
+
+    .empty-state p {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 500;
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h2>Statistics & Analytics 📊</h2>
+        <p>Track your study habits and progress over time.</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <!-- Chart 1: Estimated vs Actual Hours -->
+    <div class="chart-card">
+        <h3>⏱️ Estimated vs Actual Hours</h3>
+
+        <!-- Check if there is data to show -->
+        {% if estimated_hours | sum > 0 or actual_hours | sum > 0 %}
+        <div style="height: 300px; position: relative;">
+            <canvas id="hoursChart"></canvas>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p>No time data yet. Start a timer on a task to see statistics!</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Chart 2: Tasks Completed Per Week -->
+    <div class="chart-card">
+        <h3>✅ Tasks Completed (Weekly)</h3>
+
+        {% if weekly_data | sum > 0 %}
+        <div style="height: 300px; position: relative;">
+            <canvas id="tasksChart"></canvas>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
+                </path>
+            </svg>
+            <p>No completed tasks yet. Finish a task to see your progress!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Hidden data containers to pass Python data to JS safely -->
+<div id="chart-data" data-course-labels="{{ course_labels | tojson | safe }}"
+    data-estimated-hours="{{ estimated_hours | tojson | safe }}" data-actual-hours="{{ actual_hours | tojson | safe }}"
+    data-weekly-labels="{{ weekly_labels | tojson | safe }}" data-weekly-data="{{ weekly_data | tojson | safe }}"
+    style="display: none;">
+</div>
+
+<script>
+    // Read data from the hidden element
+    var chartData = document.getElementById('chart-data');
+
+    // Parse the JSON strings back into JavaScript arrays
+    var courseLabels = JSON.parse(chartData.getAttribute('data-course-labels'));
+    var estimatedHours = JSON.parse(chartData.getAttribute('data-estimated-hours'));
+    var actualHours = JSON.parse(chartData.getAttribute('data-actual-hours'));
+
+    var weeklyLabels = JSON.parse(chartData.getAttribute('data-weekly-labels'));
+    var weeklyData = JSON.parse(chartData.getAttribute('data-weekly-data'));
+
+    // Check if Chart 1 canvas exists before rendering
+    var ctx1Element = document.getElementById('hoursChart');
+    if (ctx1Element) {
+        var ctx1 = ctx1Element.getContext('2d');
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: courseLabels,
+                datasets: [
+                    {
+                        label: 'Estimated Hours',
+                        data: estimatedHours,
+                        backgroundColor: 'rgba(33, 84, 139, 0.8)',
+                        borderColor: 'rgba(33, 84, 139, 1)',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    },
+                    {
+                        label: 'Actual Hours',
+                        data: actualHours,
+                        backgroundColor: 'rgba(55, 178, 77, 0.8)',
+                        borderColor: 'rgba(55, 178, 77, 1)',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // Check if Chart 2 canvas exists before rendering
+    var ctx2Element = document.getElementById('tasksChart');
+    if (ctx2Element) {
+        var ctx2 = ctx2Element.getContext('2d');
+
+        // Create a gradient for the line chart fill
+        var gradient = ctx2.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(239, 68, 68, 0.4)');
+        gradient.addColorStop(1, 'rgba(239, 68, 68, 0.0)');
+
+        new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: weeklyLabels,
+                datasets: [{
+                    label: 'Tasks Completed',
+                    data: weeklyData,
+                    backgroundColor: gradient,
+                    borderColor: '#ef4444',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#ef4444',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.4, // Smooth curve
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f3f4f6' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

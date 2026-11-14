@@ -302,6 +302,8 @@
                 <a href="{{ url_for('tasks') }}" class="{{ 'active' if request.endpoint == 'tasks' else '' }}">Tasks</a>
                 <a href="{{ url_for('calendar_view') }}"
                     class="{{ 'active' if request.endpoint == 'calendar_view' else '' }}">Calendar</a>
+                <a href="{{ url_for('statistics') }}"
+                    class="{{ 'active' if request.endpoint == 'statistics' else '' }}">Stats</a>
 
                 <!-- Updated User Profile Dropdown -->
                 <div class="user-menu-container">

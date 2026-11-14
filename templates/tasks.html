@@ -1,104 +1,482 @@
 {% extends "base.html" %}
 {% block content %}
 <style>
+    /* Action Buttons Styling */
+    .action-btn {
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.2s ease;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-export {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #10b981;
+    }
+
+    .btn-export:hover {
+        background: #10b981;
+        color: white;
+    }
+
+    .btn-import {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #3b82f6;
+    }
+
+    .btn-import:hover {
+        background: #3b82f6;
+        color: white;
+    }
+
     /* Modal Styles */
-    .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(3px); }
-    .modal-content { background-color: #fff; margin: 4% auto; padding: 30px; border-radius: 12px; width: 90%; max-width: 650px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative; animation: slideDown 0.3s ease-out; max-height: 90vh; overflow-y: auto; }
-    @keyframes slideDown { from {transform: translateY(-30px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
-    .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; font-weight: bold; color: #6b7280; cursor: pointer; transition: 0.2s; }
-    .close-btn:hover { color: #ef4444; }
-    
-    .confirm-modal-content { text-align: center; padding: 40px 30px; }
-    .confirm-icon { font-size: 50px; color: #ef4444; margin-bottom: 15px; }
-    .confirm-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 25px; }
-    .btn-cancel { background: #e5e7eb; color: #374151; padding: 10px 20px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; }
-    .btn-confirm { background: #ef4444; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(3px);
+    }
+
+    .modal-content {
+        background-color: #fff;
+        margin: 4% auto;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 650px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        position: relative;
+        animation: slideDown 0.3s ease-out;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    @keyframes slideDown {
+        from {
+            transform: translateY(-30px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .close-btn {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 24px;
+        font-weight: bold;
+        color: #6b7280;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .close-btn:hover {
+        color: #ef4444;
+    }
+
+    .confirm-modal-content {
+        text-align: center;
+        padding: 40px 30px;
+    }
+
+    .confirm-icon {
+        font-size: 50px;
+        color: #ef4444;
+        margin-bottom: 15px;
+    }
+
+    .confirm-buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 25px;
+    }
+
+    .btn-cancel {
+        background: #e5e7eb;
+        color: #374151;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .btn-confirm {
+        background: #ef4444;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
 
     /* Form Styles */
-    .form-group { margin-bottom: 15px; }
-    .form-group label { font-size: 13px; font-weight: 600; color: #374151; display: block; margin-bottom: 5px; }
-    .form-control { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: 'Inter', sans-serif; box-sizing: border-box; }
-    .form-control:focus { border-color: #21548B; outline: none; box-shadow: 0 0 0 3px rgba(33, 84, 139, 0.1); }
-    .form-row { display: flex; gap: 15px; }
-    .form-row .form-group { flex: 1; }
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #374151;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: 'Inter', sans-serif;
+        box-sizing: border-box;
+    }
+
+    .form-control:focus {
+        border-color: #21548B;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(33, 84, 139, 0.1);
+    }
+
+    .form-row {
+        display: flex;
+        gap: 15px;
+    }
+
+    .form-row .form-group {
+        flex: 1;
+    }
 
     /* Table Styles */
-    .table-container { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); overflow: hidden; border: 1px solid #e2e8f0; }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th { background: #f8fafc; padding: 16px 15px; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; }
-    td { padding: 16px 15px; border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #334155; vertical-align: middle; }
-    tr:hover { background: #f1f5f9; }
-    tr:last-child td { border-bottom: none; }
+    .table-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+    }
 
-    .badge { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
-    .badge-Low { background: #dbeafe; color: #1e40af; }
-    .badge-Medium { background: #fef3c7; color: #b45309; }
-    .badge-High { background: #fee2e2; color: #b91c1c; }
-    
-    .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #475569; display: inline-block; }
-    .status-Done { background: #dcfce7; color: #166534; }
-    .status-InProgress { background: #e0f2fe; color: #0369a1; }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
 
-    .btn-action { padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 13px; text-decoration: none; margin-right: 5px; display: inline-block; transition: 0.2s; cursor: pointer; border: none; }
-    .btn-edit { color: #21548B; background: #e0f2fe; }
-    .btn-edit:hover { background: #21548B; color: white; }
-    .btn-delete { color: #ef4444; background: #fee2e2; }
-    .btn-delete:hover { background: #ef4444; color: white; }
+    th {
+        background: #f8fafc;
+        padding: 16px 15px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        border-bottom: 2px solid #e2e8f0;
+    }
 
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
-    .page-header h2 { margin: 0; font-size: 28px; color: #111827; font-weight: 700; }
-    .btn-add { background: #21548B; color: white; padding: 12px 24px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 15px; }
+    td {
+        padding: 16px 15px;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 14px;
+        color: #334155;
+        vertical-align: middle;
+    }
+
+    tr:hover {
+        background: #f1f5f9;
+    }
+
+    tr:last-child td {
+        border-bottom: none;
+    }
+
+    .badge {
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .badge-Low {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .badge-Medium {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .badge-High {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .status-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #475569;
+        display: inline-block;
+    }
+
+    .status-Done {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-InProgress {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .btn-action {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        text-decoration: none;
+        margin-right: 5px;
+        display: inline-block;
+        transition: 0.2s;
+        cursor: pointer;
+        border: none;
+    }
+
+    .btn-edit {
+        color: #21548B;
+        background: #e0f2fe;
+    }
+
+    .btn-edit:hover {
+        background: #21548B;
+        color: white;
+    }
+
+    .btn-delete {
+        color: #ef4444;
+        background: #fee2e2;
+    }
+
+    .btn-delete:hover {
+        background: #ef4444;
+        color: white;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+
+    .page-header h2 {
+        margin: 0;
+        font-size: 28px;
+        color: #111827;
+        font-weight: 700;
+    }
+
+    .btn-add {
+        background: #21548B;
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 15px;
+    }
 
     /* Filter Bar Styles */
-    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; background: white; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 2px 5px rgba(0,0,0,0.02); align-items: center; }
-    .filter-bar input, .filter-bar select { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; margin: 0; width: auto; flex: 1; min-width: 130px; }
-    .filter-bar button { padding: 9px 16px; background: #21548B; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
-    .filter-bar a.reset-btn { padding: 9px 16px; background: #e5e7eb; color: #374151; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+        align-items: center;
+    }
+
+    .filter-bar input,
+    .filter-bar select {
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 14px;
+        margin: 0;
+        width: auto;
+        flex: 1;
+        min-width: 130px;
+    }
+
+    .filter-bar button {
+        padding: 9px 16px;
+        background: #21548B;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .filter-bar a.reset-btn {
+        padding: 9px 16px;
+        background: #e5e7eb;
+        color: #374151;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+    }
 
     /* Timer Styles */
-    .timer-container { display: flex; align-items: center; gap: 8px; }
-    .time-display { font-weight: 700; color: #1e40af; font-size: 14px; font-family: monospace; background: #eff6ff; padding: 4px 8px; border-radius: 4px; min-width: 60px; text-align: center; }
-    .timer-btn { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.2s; }
-    .timer-btn:hover { background: #0369a1; color: white; }
-    .timer-btn.running { background: #ef4444; color: white; border-color: #ef4444; animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    .timer-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
 
-    .no-results { text-align: center; padding: 40px; color: #6b7280; font-size: 15px; }
+    .time-display {
+        font-weight: 700;
+        color: #1e40af;
+        font-size: 14px;
+        font-family: monospace;
+        background: #eff6ff;
+        padding: 4px 8px;
+        border-radius: 4px;
+        min-width: 60px;
+        text-align: center;
+    }
+
+    .timer-btn {
+        background: #e0f2fe;
+        color: #0369a1;
+        border: 1px solid #bae6fd;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+        transition: 0.2s;
+    }
+
+    .timer-btn:hover {
+        background: #0369a1;
+        color: white;
+    }
+
+    .timer-btn.running {
+        background: #ef4444;
+        color: white;
+        border-color: #ef4444;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+        }
+
+        70% {
+            box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+        }
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 40px;
+        color: #6b7280;
+        font-size: 15px;
+    }
 </style>
 
-<div class="page-header">
-    <h2>Your Tasks</h2>
-    <button class="btn-add" onclick="openModal('taskModal')">+ Add New Task</button>
+<!-- Page Header with Actions -->
+<div style="margin-bottom: 25px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2 style="margin: 0; font-size: 28px; color: #111827; font-weight: 700;">Your Tasks</h2>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <!-- Add Task Button -->
+            <button class="btn-add" onclick="openModal('taskModal')">+ Add New Task</button>
+
+            <!-- CSV Export -->
+            <a href="{{ url_for('export_csv') }}" class="action-btn btn-export" title="Export tasks to CSV">
+                📥 Export CSV
+            </a>
+
+            <!-- CSV Import Form -->
+            <form action="{{ url_for('import_csv') }}" method="POST" enctype="multipart/form-data" style="margin: 0;">
+                <label for="csv-file" class="action-btn btn-import" style="cursor: pointer; margin: 0;">
+                    📤 Import CSV
+                </label>
+                <input type="file" id="csv-file" name="file" accept=".csv" required style="display: none;"
+                    onchange="this.form.submit()">
+            </form>
+        </div>
+    </div>
 </div>
 
 <!-- Feature 8: Filter & Search Form -->
 <form method="GET" action="{{ url_for('tasks') }}" class="filter-bar">
     <input type="text" name="search" placeholder="🔍 Search title/desc..." value="{{ search }}">
-    
+
     <select name="filter_course">
         <option value="">All Courses</option>
         {% for c in courses %}
-            <option value="{{ c.id }}" {% if filter_course|string == c.id|string %}selected{% endif %}>{{ c.code }}</option>
+        <option value="{{ c.id }}" {% if filter_course|string==c.id|string %}selected{% endif %}>{{ c.code }}</option>
         {% endfor %}
     </select>
 
     <select name="filter_status">
         <option value="">All Status</option>
-        <option value="To Do" {% if filter_status == 'To Do' %}selected{% endif %}>To Do</option>
-        <option value="In Progress" {% if filter_status == 'In Progress' %}selected{% endif %}>In Progress</option>
-        <option value="Done" {% if filter_status == 'Done' %}selected{% endif %}>Done</option>
+        <option value="To Do" {% if filter_status=='To Do' %}selected{% endif %}>To Do</option>
+        <option value="In Progress" {% if filter_status=='In Progress' %}selected{% endif %}>In Progress</option>
+        <option value="Done" {% if filter_status=='Done' %}selected{% endif %}>Done</option>
     </select>
 
     <select name="filter_priority">
         <option value="">All Priority</option>
-        <option value="High" {% if filter_priority == 'High' %}selected{% endif %}>High</option>
-        <option value="Medium" {% if filter_priority == 'Medium' %}selected{% endif %}>Medium</option>
-        <option value="Low" {% if filter_priority == 'Low' %}selected{% endif %}>Low</option>
+        <option value="High" {% if filter_priority=='High' %}selected{% endif %}>High</option>
+        <option value="Medium" {% if filter_priority=='Medium' %}selected{% endif %}>Medium</option>
+        <option value="Low" {% if filter_priority=='Low' %}selected{% endif %}>Low</option>
     </select>
 
     <select name="sort_by">
-        <option value="deadline" {% if sort_by == 'deadline' %}selected{% endif %}>Sort: Deadline</option>
-        <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Sort: Priority</option>
+        <option value="deadline" {% if sort_by=='deadline' %}selected{% endif %}>Sort: Deadline</option>
+        <option value="priority" {% if sort_by=='priority' %}selected{% endif %}>Sort: Priority</option>
     </select>
 
     <button type="submit">Apply Filters</button>
@@ -122,42 +500,52 @@
         </thead>
         <tbody>
             {% if tasks %}
-                {% for task in tasks %}
-                {% set is_overdue = task['deadline'] < today and task['status'] !='Done' %}
-                <tr>
-                    <td style="text-align: center; font-weight: 600; color: #64748b;">{{ loop.index }}</td>
-                    <td>
-                        <strong>{{ task['title'] }}</strong>
-                        {% if is_overdue %}<br><span style="color: #ef4444; font-size: 11px; font-weight: 700;">OVERDUE</span>{% endif %}
-                    </td>
-                    <td><span style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-size: 13px;">{{ task['course_code'] }}</span></td>
-                    <td style="{% if is_overdue %}color: #ef4444; font-weight: 600;{% endif %}">{{ task['deadline'] }}</td>
-                    <td><span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span></td>
-                    <td><span class="status-badge status-{{ task['status'].replace(' ', '') }}">{{ task['status'] }}</span></td>
-                    
-                    <!-- Feature 9: Timer Column -->
-                    <td>
-                        <div class="timer-container">
-                            <div class="time-display" id="time-display-{{ task.id }}" data-seconds="{{ task.total_time or 0 }}">
-                                {% if task.total_time %}
-                                    {{ "%02d:%02d"|format(task.total_time // 60, task.total_time % 60) }}
-                                {% else %}
-                                    00:00
-                                {% endif %}
-                            </div>
-                            <button class="timer-btn" id="timer-btn-{{ task.id }}" onclick="toggleTimer({{ task.id }})">▶ Start</button>
-                        </div>
-                    </td>
+            {% for task in tasks %}
+            {% set is_overdue = task['deadline'] < today and task['status'] !='Done' %} <tr>
+                <td style="text-align: center; font-weight: 600; color: #64748b;">{{ loop.index }}</td>
+                <td>
+                    <strong>{{ task['title'] }}</strong>
+                    {% if is_overdue %}<br><span
+                        style="color: #ef4444; font-size: 11px; font-weight: 700;">OVERDUE</span>{% endif %}
+                </td>
+                <td><span style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-size: 13px;">{{
+                        task['course_code'] }}</span></td>
+                <td style="{% if is_overdue %}color: #ef4444; font-weight: 600;{% endif %}">{{ task['deadline'] }}</td>
+                <td><span class="badge badge-{{ task['priority'] }}">{{ task['priority'] }}</span></td>
+                <td><span class="status-badge status-{{ task['status'].replace(' ', '') }}">{{ task['status'] }}</span>
+                </td>
 
-                    <td style="text-align: center;">
-                        <button class="btn-action btn-edit" onclick="openEditModal('{{ task.id }}', '{{ task.title }}', '{{ task.course_id }}', '{{ task.deadline }}', '{{ task.priority }}', '{{ task.status }}', '{{ task.estimated_hours or '' }}', '{{ task.description or '' }}')">✏️ Edit</button>
-                        <button class="btn-action btn-delete" onclick="openConfirmModal('{{ url_for('delete_task', id=task.id) }}', '{{ task.title }}')">🗑 Delete</button>
-                    </td>
+                <!-- Feature 9: Timer Column -->
+                <td>
+                    <div class="timer-container">
+                        <div class="time-display" id="time-display-{{ task.id }}"
+                            data-seconds="{{ task.total_time or 0 }}">
+                            {% if task.total_time %}
+                            {{ "%02d:%02d"|format(task.total_time // 60, task.total_time % 60) }}
+                            {% else %}
+                            00:00
+                            {% endif %}
+                        </div>
+                        <button class="timer-btn" id="timer-btn-{{ task.id }}" onclick="toggleTimer({{ task.id }})">▶
+                            Start</button>
+                    </div>
+                </td>
+
+                <td style="text-align: center;">
+                    <button class="btn-action btn-edit"
+                        onclick="openEditModal('{{ task.id }}', '{{ task.title }}', '{{ task.course_id }}', '{{ task.deadline }}', '{{ task.priority }}', '{{ task.status }}', '{{ task.estimated_hours or '' }}', '{{ task.description or '' }}')">✏️
+                        Edit</button>
+                    <button class="btn-action btn-delete"
+                        onclick="openConfirmModal('{{ url_for('delete_task', id=task.id) }}', '{{ task.title }}')">🗑
+                        Delete</button>
+                </td>
                 </tr>
                 {% endfor %}
-            {% else %}
-                <tr><td colspan="8" class="no-results">No tasks found matching your criteria.</td></tr>
-            {% endif %}
+                {% else %}
+                <tr>
+                    <td colspan="8" class="no-results">No tasks found matching your criteria.</td>
+                </tr>
+                {% endif %}
         </tbody>
     </table>
 </div>
@@ -169,7 +557,8 @@
         <h3 style="margin-top: 0; color: #21548B; margin-bottom: 20px;">Add New Task</h3>
         <form method="POST">
             {{ form.hidden_tag() }}
-            <div class="form-group">{{ form.title.label }}{{ form.title(class="form-control", placeholder="Task Title") }}</div>
+            <div class="form-group">{{ form.title.label }}{{ form.title(class="form-control", placeholder="Task Title")
+                }}</div>
             <div class="form-row">
                 <div class="form-group">{{ form.course_id.label }}{{ form.course_id(class="form-control") }}</div>
                 <div class="form-group">{{ form.deadline.label }}{{ form.deadline(class="form-control") }}</div>
@@ -179,8 +568,10 @@
                 <div class="form-group">{{ form.status.label }}{{ form.status(class="form-control") }}</div>
             </div>
             <div class="form-row">
-                <div class="form-group">{{ form.estimated_hours.label }}{{ form.estimated_hours(class="form-control", placeholder="e.g. 2.5") }}</div>
-                <div class="form-group">{{ form.description.label }}{{ form.description(class="form-control", placeholder="Optional") }}</div>
+                <div class="form-group">{{ form.estimated_hours.label }}{{ form.estimated_hours(class="form-control",
+                    placeholder="e.g. 2.5") }}</div>
+                <div class="form-group">{{ form.description.label }}{{ form.description(class="form-control",
+                    placeholder="Optional") }}</div>
             </div>
             <div class="form-row">
                 <div class="form-group">{{ form.repeat_type.label }}{{ form.repeat_type(class="form-control") }}</div>
@@ -198,32 +589,40 @@
         <h3 style="margin-top: 0; color: #21548B; margin-bottom: 20px;">Edit Task</h3>
         <form method="POST" id="editForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="form-group"><label>Task Title</label><input type="text" name="title" id="edit_title" class="form-control" required></div>
+            <div class="form-group"><label>Task Title</label><input type="text" name="title" id="edit_title"
+                    class="form-control" required></div>
             <div class="form-row">
                 <div class="form-group"><label>Course</label>
                     <select name="course_id" id="edit_course_id" class="form-control">
                         {% for course in courses %}
-                            <option value="{{ course['id'] }}">{{ course['code'] }} - {{ course['name'] }}</option>
+                        <option value="{{ course['id'] }}">{{ course['code'] }} - {{ course['name'] }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="form-group"><label>Deadline</label><input type="date" name="deadline" id="edit_deadline" class="form-control" required></div>
+                <div class="form-group"><label>Deadline</label><input type="date" name="deadline" id="edit_deadline"
+                        class="form-control" required></div>
             </div>
             <div class="form-row">
                 <div class="form-group"><label>Priority</label>
                     <select name="priority" id="edit_priority" class="form-control">
-                        <option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
                     </select>
                 </div>
                 <div class="form-group"><label>Status</label>
                     <select name="status" id="edit_status" class="form-control">
-                        <option value="To Do">To Do</option><option value="In Progress">In Progress</option><option value="Done">Done</option>
+                        <option value="To Do">To Do</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Done">Done</option>
                     </select>
                 </div>
             </div>
             <div class="form-row">
-                <div class="form-group"><label>Estimated Hours</label><input type="number" step="0.5" name="estimated_hours" id="edit_estimated_hours" class="form-control"></div>
-                <div class="form-group"><label>Description</label><input type="text" name="description" id="edit_description" class="form-control"></div>
+                <div class="form-group"><label>Estimated Hours</label><input type="number" step="0.5"
+                        name="estimated_hours" id="edit_estimated_hours" class="form-control"></div>
+                <div class="form-group"><label>Description</label><input type="text" name="description"
+                        id="edit_description" class="form-control"></div>
             </div>
             <button type="submit" class="btn-add" style="width: 100%; margin-top: 10px;">Update Task</button>
         </form>
@@ -235,7 +634,8 @@
     <div class="modal-content confirm-modal-content">
         <div class="confirm-icon">⚠️</div>
         <h3 style="margin-top: 0; color: #111827; font-size: 22px;">Are you sure?</h3>
-        <p style="color: #6b7280; margin-bottom: 20px;">Do you really want to delete the task <br><strong id="deleteTaskTitle" style="color: #ef4444;"></strong>? <br>This action cannot be undone.</p>
+        <p style="color: #6b7280; margin-bottom: 20px;">Do you really want to delete the task <br><strong
+                id="deleteTaskTitle" style="color: #ef4444;"></strong>? <br>This action cannot be undone.</p>
         <div class="confirm-buttons">
             <button class="btn-cancel" onclick="closeModal('confirmModal')">Cancel</button>
             <a href="#" id="confirmDeleteBtn" class="btn-confirm">Yes, Delete</a>
@@ -247,7 +647,7 @@
     // Modal open/close functions
     function openModal(id) { document.getElementById(id).style.display = 'block'; }
     function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-    window.onclick = function(event) { if (event.target.classList.contains('modal')) { event.target.style.display = 'none'; } }
+    window.onclick = function (event) { if (event.target.classList.contains('modal')) { event.target.style.display = 'none'; } }
 
     // Confirm delete
     function openConfirmModal(deleteUrl, taskTitle) {
@@ -276,23 +676,23 @@
         let btn = document.getElementById('timer-btn-' + taskId);
         let display = document.getElementById('time-display-' + taskId);
         let currentSeconds = parseInt(display.getAttribute('data-seconds')) || 0;
-        
+
         if (activeTimers[taskId]) {
             // STOP TIMER
             clearInterval(activeTimers[taskId]);
             delete activeTimers[taskId];
             btn.innerText = "▶ Start";
             btn.classList.remove("running");
-            
+
             // Send stop request to backend
             fetch(`/task/${taskId}/timer`, {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}'},
-                body: JSON.stringify({action: 'stop'})
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+                body: JSON.stringify({ action: 'stop' })
             }).then(response => response.json()).then(data => {
-                if(data.status === 'success') {
+                if (data.status === 'success') {
                     // Update local display and attribute with server's total
-                    let newSeconds = data.duration; 
+                    let newSeconds = data.duration;
                     display.setAttribute('data-seconds', newSeconds);
                     let m = Math.floor(newSeconds / 60);
                     let s = newSeconds % 60;
@@ -304,12 +704,12 @@
             // START TIMER
             btn.innerText = "⏹ Stop";
             btn.classList.add("running");
-            
+
             // Send start request to backend
             fetch(`/task/${taskId}/timer`, {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}'},
-                body: JSON.stringify({action: 'start'})
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+                body: JSON.stringify({ action: 'start' })
             }).catch(err => console.error("Error starting timer", err));
 
             // Start visual timer
