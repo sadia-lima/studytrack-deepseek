@@ -5,6 +5,7 @@ from flask_wtf.csrf import CSRFProtect
 from flask_wtf import FlaskForm
 from wtforms import StringField, SubmitField, validators, SelectField, DateField, FloatField
 from datetime import datetime
+import calendar
 
 app = Flask(__name__)
 app.secret_key = 'super_secret_key_for_studytrack' # for session security
@@ -260,7 +261,64 @@ def delete_task(id):
     return redirect(url_for('tasks'))
 
 
+@app.route('/calendar')
+def calendar_view():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    user_id = session['user_id']
+    
+    #  URL paramaeters to get year and month, default to current year and month
+    now = datetime.now()
+    year = request.args.get('year', now.year, type=int)
+    month = request.args.get('month', now.month, type=int)
+    
+    # pythone calandar module use 
+    # 0 = Monday, 6 = Sunday (Sunday 0 for our calendar)
+    cal = calendar.Calendar(firstweekday=6) 
+    month_days = cal.monthdayscalendar(year, month)
+    
+    # call task for the month
+    start_date = f"{year}-{month:02d}-01"
+    if month == 12:
+        end_date = f"{year+1}-01-01"
+    else:
+        end_date = f"{year}-{month+1:02d}-01"
+        
+    tasks = db.execute('''SELECT tasks.*, courses.code as course_code 
+                          FROM tasks JOIN courses ON tasks.course_id = courses.id 
+                          WHERE tasks.user_id = ? AND tasks.deadline >= ? AND tasks.deadline < ?''', 
+                       (user_id, start_date, end_date)).fetchall()
+    
+    # task deadline wise group
+    tasks_by_day = {}
+    for task in tasks:
+        day = int(task['deadline'].split('-')[2])
+        if day not in tasks_by_day:
+            tasks_by_day[day] = []
+        tasks_by_day[day].append(task)
 
+    # Previous & Next month calculation
+    if month == 1:
+        prev_month, prev_year = 12, year - 1
+    else:
+        prev_month, prev_year = month - 1, year
+        
+    if month == 12:
+        next_month, next_year = 1, year + 1
+    else:
+        next_month, next_year = month + 1, year
+
+    return render_template('calendar.html', 
+                           year=year, 
+                           month=month, 
+                           month_name=calendar.month_name[month],
+                           month_days=month_days,
+                           tasks_by_day=tasks_by_day,
+                           today=now.strftime('%Y-%m-%d'),
+                           prev_month=prev_month, prev_year=prev_year,
+                           next_month=next_month, next_year=next_year)
 
 
 

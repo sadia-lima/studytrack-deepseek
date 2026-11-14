@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        background: white;
+        padding: 15px 20px;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .calendar-header h2 { margin: 0; color: #21548B; font-size: 24px; }
+    .calendar-nav a {
+        text-decoration: none;
+        color: white;
+        background: #21548B;
+        padding: 8px 15px;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 14px;
+        margin: 0 5px;
+        transition: 0.2s;
+    }
+    .calendar-nav a:hover { background: #173a61; }
+
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 5px;
+        background: #e5e7eb;
+        padding: 5px;
+        border-radius: 10px;
+        border: 1px solid #d1d5db;
+    }
+    .day-name {
+        background: #f3f4f6;
+        text-align: center;
+        padding: 10px;
+        font-weight: 700;
+        color: #4b5563;
+        font-size: 14px;
+        border-radius: 5px;
+    }
+    .day-cell {
+        background: white;
+        min-height: 100px;
+        padding: 10px;
+        border-radius: 5px;
+        display: flex;
+        flex-direction: column;
+    }
+    .day-cell.empty { background: #f9fafb; }
+    .day-number { font-weight: 700; color: #6b7280; font-size: 14px; margin-bottom: 5px; }
+    
+    /* আজকের দিন হাইলাইট */
+    .day-cell.today { border: 2px solid #37B24D; }
+    .day-cell.today .day-number { color: #37B24D; }
+
+    /* ক্যালেন্ডারের ভেতরের টাস্ক */
+    .calendar-task {
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 11px;
+        padding: 3px 5px;
+        border-radius: 4px;
+        margin-bottom: 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border-left: 3px solid #0284c7;
+    }
+</style>
+
+<div class="calendar-header">
+    <div>
+        <h2>{{ month_name }} {{ year }}</h2>
+    </div>
+    <div class="calendar-nav">
+        <a href="{{ url_for('calendar_view', year=prev_year, month=prev_month) }}">← Previous</a>
+        <a href="{{ url_for('calendar_view') }}">Today</a>
+        <a href="{{ url_for('calendar_view', year=next_year, month=next_month) }}">Next →</a>
+    </div>
+</div>
+
+<div class="calendar-grid">
+    <!-- দিনের নাম -->
+    <div class="day-name">Sun</div>
+    <div class="day-name">Mon</div>
+    <div class="day-name">Tue</div>
+    <div class="day-name">Wed</div>
+    <div class="day-name">Thu</div>
+    <div class="day-name">Fri</div>
+    <div class="day-name">Sat</div>
+
+    <!-- ক্যালেন্ডারের দিনগুলো -->
+    {% for week in month_days %}
+        {% for day in week %}
+            {% if day == 0 %}
+                <div class="day-cell empty"></div>
+            {% else %}
+                <!-- আজকের দিন কিনা চেক করা -->
+                {% set date_str = "%04d-%02d-%02d"|format(year, month, day) %}
+                <div class="day-cell {% if date_str == today %}today{% endif %}">
+                    <div class="day-number">{{ day }}</div>
+                    
+                    <!-- ওই দিনের টাস্কগুলো -->
+                    {% if day in tasks_by_day %}
+                        {% for task in tasks_by_day[day] %}
+                            <div class="calendar-task" title="{{ task['title'] }} ({{ task['course_code'] }})">
+                                {{ task['title'] }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+</div>
+
+{% endblock %}
